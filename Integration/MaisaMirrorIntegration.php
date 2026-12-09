@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MauticPlugin\MauticMaisaMirrorBundle\Integration;
+
+use Mautic\PluginBundle\Entity\Integration;
+use Mautic\PluginBundle\Integration\AbstractIntegration;
+
+/**
+ * Gives the plugin its tile on Settings > Plugins. The plugin has no keys and no features yet, so a new integration is born on, and
+ * its tile is colored. The tile's icon is Assets/img/mauticmaisamirror.png (core looks for <integration name in lower case>.png, not for
+ * icon.png; icon.png is the same file, for the plugin's own page).
+ */
+class MaisaMirrorIntegration extends AbstractIntegration
+{
+    public const NAME = 'MauticMaisaMirror';
+
+    public const ICON = 'plugins/MauticMaisaMirrorBundle/Assets/img/mauticmaisamirror.png';
+
+    public function getName(): string
+    {
+        return self::NAME;
+    }
+
+    public function getDisplayName(): string
+    {
+        return 'Maisa Mirror';
+    }
+
+    /**
+     * Core builds the row of a new integration (no id yet) and hands it here before saving it, unpublished. It is published here.
+     */
+    public function setIntegrationSettings(Integration $settings): void
+    {
+        if (null === $settings->getId()) {
+            $settings->setIsPublished(true);
+        }
+
+        parent::setIntegrationSettings($settings);
+    }
+
+    public function getAuthenticationType(): string
+    {
+        return 'none';
+    }
+}

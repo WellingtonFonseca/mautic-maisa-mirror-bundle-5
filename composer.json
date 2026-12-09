@@ -1,0 +1,19 @@
+{
+    "name": "wellingtonfonseca/mautic-maisa-mirror-bundle",
+    "description": "Maisa Mirror for Mautic: empty base, features to come.",
+    "type": "mautic-plugin",
+    "keywords": [
+        "mautic",
+        "plugin",
+        "maisa-mirror"
+    ],
+    "extra": {
+        "install-directory-name": "MauticMaisaMirrorBundle",
+        "display-name": "Maisa Mirror"
+    },
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.1",
+        "mautic/core-lib": "^5.0"
+    }
+}
