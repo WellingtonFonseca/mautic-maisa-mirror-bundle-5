@@ -4,82 +4,56 @@ declare(strict_types=1);
 
 namespace MauticPlugin\MauticMaisaMirrorBundle\EventListener;
 
-use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
-use Doctrine\ORM\Event\PostFlushEventArgs;
-use Doctrine\ORM\Event\PostPersistEventArgs;
-use Doctrine\ORM\Event\PostUpdateEventArgs;
-use Doctrine\ORM\Events;
+use Doctrine\ORM\EntityManagerInterface;
+use MauticPlugin\MauticMaisaMirrorBundle\Service\HsmMessageRenderer;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\MirrorEventSender;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\Messenger\Event\WorkerMessageHandledEvent;
 
 /**
- * Listens to the DialogHSM message log (no code of DialogHSM is touched, the plugin stays optional): when a log gets a wamid and
- * the status pending_webhook or sent (360dialog accepted it: campaign, broadcast or direct send), the message goes to the Mirror CRM
- * once the flush is over (the HTTP calls never run inside a transaction).
+ * Listens to DialogHSM without touching it (the plugin stays optional): every SendWhatsAppMessage (campaign, broadcast or direct send all
+ * travel as this message) that the worker handled and that 360dialog accepted goes to the Mirror CRM. The message carries the payload
+ * that was sent; the log row it produced carries the wamid.
  */
-#[AsDoctrineListener(event: Events::postPersist)]
-#[AsDoctrineListener(event: Events::postUpdate)]
-#[AsDoctrineListener(event: Events::postFlush)]
-class DialogHsmMessageSubscriber
+class DialogHsmMessageSubscriber implements EventSubscriberInterface
 {
-    private const LOG_CLASS = 'MauticPlugin\\DialogHSMBundle\\Entity\\MessageLog';
-    private const STATUSES  = ['pending_webhook', 'sent'];
+    private const MESSAGE  = 'MauticPlugin\\DialogHSMBundle\\Message\\SendWhatsAppMessage';
+    private const LOG      = 'MauticPlugin\\DialogHSMBundle\\Entity\\MessageLog';
+    private const STATUSES = ['pending_webhook', 'sent'];
 
-    /** @var array<string, array{leadId: int, message: string}> wamid => data */
-    private array $pending = [];
-
-    private bool $running = false;
-
-    public function __construct(private MirrorEventSender $sender, private LoggerInterface $logger)
-    {
+    public function __construct(
+        private EntityManagerInterface $em,
+        private MirrorEventSender $sender,
+        private HsmMessageRenderer $renderer,
+        private LoggerInterface $logger,
+    ) {
     }
 
-    public function postPersist(PostPersistEventArgs $args): void
+    public static function getSubscribedEvents(): array
     {
-        $this->collect($args->getObject());
+        return [WorkerMessageHandledEvent::class => 'onHandled'];
     }
 
-    public function postUpdate(PostUpdateEventArgs $args): void
+    public function onHandled(WorkerMessageHandledEvent $event): void
     {
-        $this->collect($args->getObject());
-    }
-
-    public function postFlush(PostFlushEventArgs $args): void
-    {
-        if ($this->running || [] === $this->pending) {
+        $message = $event->getEnvelope()->getMessage();
+        if (self::MESSAGE !== $message::class) {
             return;
         }
-
-        $this->running = true;
-        $pending       = $this->pending;
-        $this->pending = [];
 
         try {
-            foreach ($pending as $wamid => $data) {
-                try {
-                    $this->sender->send($data['leadId'], (string) $wamid, $data['message']);
-                } catch (\Throwable $e) {
-                    $this->logger->error('MauticMaisaMirror: could not send the event', ['wamid' => $wamid, 'error' => $e->getMessage()]);
-                }
+            $log = $this->em->getRepository(self::LOG)->findOneBy(['leadId' => $message->leadId, 'templateName' => $message->templateName], ['id' => 'DESC']);
+            if (null === $log || !in_array($log->getStatus(), self::STATUSES, true) || '' === (string) $log->getWamid()) {
+                return;
             }
-        } finally {
-            $this->running = false;
-        }
-    }
+            // The handler changed the row after it was loaded; an older send of the same template has its wamid already stored (the sender skips it)
+            $this->em->refresh($log);
 
-    private function collect(object $log): void
-    {
-        if (self::LOG_CLASS !== $log::class) {
-            return;
+            $text = $this->renderer->render($message->apiKey, $message->baseUrl, $message->templateName, $message->payloadData);
+            $this->sender->send($message->leadId, (string) $log->getWamid(), $text);
+        } catch (\Throwable $e) {
+            $this->logger->error('MauticMaisaMirror: could not send the event', ['lead' => $message->leadId, 'error' => $e->getMessage()]);
         }
-
-        $wamid  = (string) $log->getWamid();
-        $leadId = (int) $log->getLeadId();
-        if ('' === $wamid || 0 === $leadId || !in_array($log->getStatus(), self::STATUSES, true)) {
-            return;
-        }
-
-        // The log keeps no rendered text, only the template name (+ the phone it went to): that is what the Mirror gets as the message
-        $this->pending[$wamid] = ['leadId' => $leadId, 'message' => (string) $log->getTemplateName()];
     }
 }

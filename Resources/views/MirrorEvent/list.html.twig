@@ -1,47 +1,110 @@
-{% extends '@MauticCore/Default/content.html.twig' %}
+{#
+  "+A Mirror > Eventos". Same layout as the Dispatches table of n8n-dispatch (Resources/views/Dispatch/list.html.twig): filter bar (a plain GET
+  form), core's table header helper, status as an mp-badge, core's pagination. The rows are entities (Entity/MirrorEvent.php).
+#}
+{% set isIndex = 'index' == tmpl ? true : false %}
+{% set tmpl = 'list' %}
+{% extends isIndex ? '@MauticCore/Default/content.html.twig' : '@MauticCore/Default/raw_output.html.twig' %}
+
 {% block mauticContent %}maisamirror_event{% endblock %}
+
 {% block headerTitle %}{{ 'mautic.maisamirror.events.title'|trans }}{% endblock %}
+
 {% block content %}
-<div class="panel panel-default">
-    <div class="table-responsive">
-        <table class="table table-hover table-striped table-bordered">
-            <thead>
-                <tr>
-                    <th>{{ 'mautic.maisamirror.events.date'|trans }}</th>
-                    <th>{{ 'mautic.maisamirror.events.contact'|trans }}</th>
-                    <th>{{ 'mautic.maisamirror.events.phone'|trans }}</th>
-                    <th>{{ 'mautic.maisamirror.events.channel'|trans }}</th>
-                    <th>{{ 'mautic.maisamirror.events.message'|trans }}</th>
-                    <th>wamid</th>
-                    <th>sortKey</th>
-                    <th>{{ 'mautic.maisamirror.events.status'|trans }}</th>
-                </tr>
-            </thead>
-            <tbody>
-            {% for e in items %}
-                <tr>
-                    <td>{{ e.dateAdded|date('Y-m-d H:i:s') }}</td>
-                    <td>{% if e.leadId %}<a href="{{ path('mautic_contact_action', {objectAction: 'view', objectId: e.leadId}) }}">{{ e.leadId }}</a>{% endif %}{% if e.mirrorContactId %} / Mirror {{ e.mirrorContactId }}{% endif %}</td>
-                    <td>{{ e.phone }}</td>
-                    <td>{{ e.sourceChannel }}</td>
-                    <td>{{ e.message }}</td>
-                    <td>{{ e.wamid }}</td>
-                    <td>{{ e.sortKey }}</td>
-                    <td>{% if e.status == 'sent' %}<span class="label label-success">{{ 'mautic.maisamirror.events.status.sent'|trans }}</span>{% else %}<span class="label label-danger">{{ 'mautic.maisamirror.events.status.failed'|trans }}</span> {{ e.reason }}{% endif %}</td>
-                </tr>
-            {% else %}
-                <tr><td colspan="8" class="text-center">{{ 'mautic.maisamirror.events.empty'|trans }}</td></tr>
-            {% endfor %}
-            </tbody>
-        </table>
+    {% if isIndex %}
+    <div id="page-list-wrapper" class="panel panel-default">
+        <form method="get" action="{{ path('mautic_maisamirror_event_index') }}" style="padding: 15px 15px 0;">
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label class="control-label" for="event-filter-status">{{ 'mautic.maisamirror.events.status'|trans }}</label>
+                        <select id="event-filter-status" name="status" class="form-control">
+                            <option value="">{{ 'mautic.maisamirror.events.filter.all'|trans }}</option>
+                            {% for status in statuses %}
+                                <option value="{{ status }}"{{ filters.status is defined and filters.status == status ? ' selected' : '' }}>{{ ('mautic.maisamirror.events.status.' ~ status)|trans }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="form-group">
+                        <label class="control-label" for="event-filter-from">{{ 'mautic.maisamirror.events.filter.from'|trans }}</label>
+                        <input type="date" id="event-filter-from" name="from" value="{{ filters.from|default('') }}" class="form-control">
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="form-group">
+                        <label class="control-label" for="event-filter-to">{{ 'mautic.maisamirror.events.filter.to'|trans }}</label>
+                        <input type="date" id="event-filter-to" name="to" value="{{ filters.to|default('') }}" class="form-control">
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <button type="submit" class="btn btn-primary"><i class="ri-filter-line"></i> {{ 'mautic.maisamirror.events.filter.apply'|trans }}</button>
+                {% if hasFilters %}
+                    <a href="{{ path('mautic_maisamirror_event_index') }}" class="btn btn-ghost">{{ 'mautic.maisamirror.events.filter.clear'|trans }}</a>
+                {% endif %}
+            </div>
+        </form>
+        <div class="page-list">
+            {{ block('listContent') }}
+        </div>
     </div>
-    <div class="panel-footer">
-        {{ total }} {{ 'mautic.maisamirror.events.total'|trans }}
-        {% if pages > 1 %}
-            {% if page > 1 %}<a href="{{ path('mautic_maisamirror_event_index', {page: page - 1}) }}" data-toggle="ajax">&laquo;</a>{% endif %}
-            {{ page }} / {{ pages }}
-            {% if page < pages %}<a href="{{ path('mautic_maisamirror_event_index', {page: page + 1}) }}" data-toggle="ajax">&raquo;</a>{% endif %}
-        {% endif %}
-    </div>
-</div>
+    {% else %}
+        {{ block('listContent') }}
+    {% endif %}
+{% endblock %}
+
+{% block listContent %}
+    {% if items is defined and items is not empty %}
+        <div class="table-responsive">
+            <table class="table table-hover" id="mirrorEventTable">
+                <thead>
+                <tr>
+                    {% for column in ['date', 'status', 'contact', 'phone', 'channel', 'message', 'wamid', 'sortkey'] %}
+                        {{ include('@MauticCore/Helper/tableheader.html.twig', {'text': 'mautic.maisamirror.events.' ~ column, 'class': 'col-event-' ~ column}) }}
+                    {% endfor %}
+                </tr>
+                </thead>
+                <tbody>
+                {% for item in items %}
+                    <tr>
+                        <td>{{ dateToFullConcat(item.dateAdded, 'UTC') }}</td>
+                        <td>
+                            {% if item.status == 'sent' %}
+                                <span class="mp-badge badge-green">{{ 'mautic.maisamirror.events.status.sent'|trans }}</span>
+                            {% else %}
+                                <span class="mp-badge badge-red"{% if item.reason %} title="{{ item.reason }}"{% endif %}>{{ 'mautic.maisamirror.events.status.failed'|trans }}</span>
+                                {% if item.reason %}<div class="text-muted small">{{ item.reason }}</div>{% endif %}
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if item.leadId %}
+                                <a href="{{ path('mautic_contact_action', {'objectAction': 'view', 'objectId': item.leadId}) }}" target="_blank" rel="noopener">#{{ item.leadId }}</a>
+                            {% endif %}
+                            {% if item.mirrorContactId %}<span class="text-muted small"> Mirror {{ item.mirrorContactId }}</span>{% endif %}
+                        </td>
+                        <td>{{ item.phone }}</td>
+                        <td>{{ item.sourceChannel }}</td>
+                        <td style="min-width: 260px; white-space: pre-line;">{{ item.message }}</td>
+                        <td>{{ item.wamid }}</td>
+                        <td>{{ item.sortKey }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="panel-footer">
+            {{- include('@MauticCore/Helper/pagination.html.twig', {
+                'totalItems': totalItems,
+                'page': page,
+                'limit': limit,
+                'baseUrl': path('mautic_maisamirror_event_index'),
+                'queryString': queryString,
+                'sessionVar': 'maisamirror.event',
+            }) -}}
+        </div>
+    {% else %}
+        {{ include('@MauticCore/Helper/noresults.html.twig') }}
+    {% endif %}
 {% endblock %}
