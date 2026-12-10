@@ -12,7 +12,10 @@ use Mautic\PluginBundle\Integration\AbstractIntegration;
  * its tile is colored. The tile's icon is Assets/img/mauticmaisamirror.png (core looks for <integration name in lower case>.png, not for
  * icon.png; icon.png is the same file, for the plugin's own page).
  */
-class MaisaMirrorIntegration extends AbstractIntegration
+/**
+ * Core names an integration after its file (<Name>Integration.php), and finds it by that name: file, NAME and service id must agree.
+ */
+class MauticMaisaMirrorIntegration extends AbstractIntegration
 {
     public const NAME = 'MauticMaisaMirror';
 

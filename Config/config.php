@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use MauticPlugin\MauticMaisaMirrorBundle\Integration\MaisaMirrorIntegration;
+use MauticPlugin\MauticMaisaMirrorBundle\Integration\MauticMaisaMirrorIntegration;
 
 return [
     'name'         => '+A Mirror',
@@ -11,8 +11,8 @@ return [
     'author'       => 'Wellington Fonseca',
     'services'     => [
         'integrations' => [
-            'mautic.integration.maisamirror' => [
-                'class'     => MaisaMirrorIntegration::class,
+            'mautic.integration.mauticmaisamirror' => [
+                'class'     => MauticMaisaMirrorIntegration::class,
                 'arguments' => [
                     'event_dispatcher',
                     'mautic.helper.cache_storage',
