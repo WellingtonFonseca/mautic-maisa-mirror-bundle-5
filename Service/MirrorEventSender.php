@@ -94,6 +94,8 @@ class MirrorEventSender
                 'sort_key'          => $cut($event->getSortKey(), 64),
                 'request_body'      => $event->getRequestBody(),
                 'response'          => $event->getResponse(),
+                'search_request'    => $event->getSearchRequest(),
+                'search_response'   => $event->getSearchResponse(),
             ], ['wamid' => mb_substr($event->getWamid(), 0, 255)]);
         } catch (\Throwable $e) {
             $this->logger->error('MauticMaisaMirror: could not store the event', ['wamid' => $event->getWamid(), 'error' => $e->getMessage()]);
@@ -119,11 +121,12 @@ class MirrorEventSender
         $phone   = $lead->getFieldValue('phone');
         $event->setCompanyId(null === $company ? null : (string) $company)->setPhone(is_string($phone) && '' !== $phone ? $phone : null);
 
-        $search = $this->client->postToSetting('contact_search_url', ['dev' => false, 'company-id' => $company, 'email' => $lead->getEmail()], 'Contact Search');
+        $searchBody = ['dev' => false, 'company-id' => $company, 'email' => $lead->getEmail()];
+        $search     = $this->client->postToSetting('contact_search_url', $searchBody, 'Contact Search');
+        $event->setSearch(json_encode($searchBody, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $search['body']);
         $data   = json_decode($search['body'], true);
         $id     = is_array($data) ? ($data['contacts'][0]['id'] ?? null) : null;
         if ($search['status'] < 200 || $search['status'] >= 300 || !is_numeric($id)) {
-            $event->setResponse($search['body']);
             $event->setStatus(MirrorEvent::STATUS_FAILED, 200 <= $search['status'] && $search['status'] < 300 ? 'contato não encontrado' : 'busca de contato: HTTP '.$search['status']);
 
             return;

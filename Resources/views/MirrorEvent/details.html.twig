@@ -49,6 +49,7 @@
                             <th>{{ 'mautic.maisamirror.events.date'|trans }}</th>
                             <th>{{ 'mautic.maisamirror.events.stage'|trans }}</th>
                             <th>{{ 'mautic.maisamirror.events.stepstatus'|trans }}</th>
+                            <th>{{ 'mautic.maisamirror.events.details.request'|trans }}</th>
                             <th>{{ 'mautic.maisamirror.events.details.response'|trans }}</th>
                         </tr>
                     </thead>
@@ -61,6 +62,7 @@
                                 {{ include('@MauticMaisaMirror/MirrorEvent/_badges.html.twig', {'step': step, 'only': 'status'}, with_context = false) }}
                                 {% if step.reason %}<div class="text-muted small">{{ step.reason }}</div>{% endif %}
                             </td>
+                            <td>{% if step.request %}<pre class="maisamirror-response">{{ step.request }}</pre>{% endif %}</td>
                             <td>{% if step.response %}<pre class="maisamirror-response">{{ step.response }}</pre>{% endif %}</td>
                         </tr>
                     {% endfor %}

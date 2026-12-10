@@ -148,13 +148,19 @@ class MirrorEventController extends CommonController
      *
      * @param list<MirrorSubevent> $subevents
      *
-     * @return non-empty-list<array{date: \DateTimeInterface, stage: string, status: string, reason: ?string, response: string}>
+     * @return non-empty-list<array{date: \DateTimeInterface, stage: string, status: string, reason: ?string, request: string, response: string}>
      */
     public static function steps(MirrorEvent $event, array $subevents): array
     {
-        $steps = [['date' => $event->getDateAdded(), 'stage' => 'registered', 'status' => $event->getStatus(), 'reason' => $event->getReason(), 'response' => self::prettyJson($event->getResponse())]];
+        $steps = [];
+        // The Contact Search comes first. No Mirror contact id means it did not end well (or never ran): it carries the event's failure
+        if (null === $event->getMirrorContactId()) {
+            return [['date' => $event->getDateAdded(), 'stage' => 'search', 'status' => $event->getStatus(), 'reason' => $event->getReason(), 'request' => self::prettyJson($event->getSearchRequest()), 'response' => self::prettyJson($event->getSearchResponse())]];
+        }
+        $steps[] = ['date' => $event->getDateAdded(), 'stage' => 'search', 'status' => MirrorEvent::STATUS_SENT, 'reason' => null, 'request' => self::prettyJson($event->getSearchRequest()), 'response' => self::prettyJson($event->getSearchResponse())];
+        $steps[] = ['date' => $event->getDateAdded(), 'stage' => 'registered', 'status' => $event->getStatus(), 'reason' => $event->getReason(), 'request' => self::prettyJson($event->getRequestBody()), 'response' => self::prettyJson($event->getResponse())];
         foreach ($subevents as $sub) {
-            $steps[] = ['date' => $sub->getDateAdded(), 'stage' => $sub->getMessageStatus(), 'status' => $sub->getStatus(), 'reason' => $sub->getReason(), 'response' => self::prettyJson($sub->getResponse())];
+            $steps[] = ['date' => $sub->getDateAdded(), 'stage' => $sub->getMessageStatus(), 'status' => $sub->getStatus(), 'reason' => $sub->getReason(), 'request' => self::prettyJson($sub->getRequestBody()), 'response' => self::prettyJson($sub->getResponse())];
         }
 
         return $steps;

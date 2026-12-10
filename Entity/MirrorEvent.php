@@ -32,6 +32,8 @@ class MirrorEvent
     private ?string $sortKey = null;
     private ?string $requestBody = null;
     private ?string $response = null;
+    private ?string $searchRequest = null;
+    private ?string $searchResponse = null;
     private \DateTimeInterface $dateAdded;
 
     public function __construct()
@@ -65,7 +67,7 @@ class MirrorEvent
 
         $builder->createField('leadId', Types::INTEGER)->columnName('lead_id')->nullable()->build();
         $builder->createField('mirrorContactId', Types::BIGINT)->columnName('mirror_contact_id')->nullable()->build();
-        foreach (['message' => 'message', 'requestBody' => 'request_body', 'response' => 'response'] as $field => $column) {
+        foreach (['message' => 'message', 'requestBody' => 'request_body', 'response' => 'response', 'searchRequest' => 'search_request', 'searchResponse' => 'search_response'] as $field => $column) {
             $builder->createField($field, Types::TEXT)->columnName($column)->nullable()->build();
         }
         $builder->addDateAdded();
@@ -213,6 +215,25 @@ class MirrorEvent
     public function setSortKey(?string $sortKey): self
     {
         $this->sortKey = $sortKey;
+
+        return $this;
+    }
+
+    /** The body sent to the Mirror's Contact Search, and what it answered: the first step of the Disparo. */
+    public function getSearchRequest(): ?string
+    {
+        return $this->searchRequest;
+    }
+
+    public function getSearchResponse(): ?string
+    {
+        return $this->searchResponse;
+    }
+
+    public function setSearch(?string $request, ?string $response): self
+    {
+        $this->searchRequest  = $request;
+        $this->searchResponse = $response;
 
         return $this;
     }
