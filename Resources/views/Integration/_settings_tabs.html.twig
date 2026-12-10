@@ -1,0 +1,8 @@
+{#
+  The 'custom' note of the settings modal (Integration::getFormNotes('custom')): core draws it under the fields of the first tab and gives
+  a plugin no way to add a tab, so each block below is moved into a tab of its own by its script.
+  Needs: days (Service/Changelog::days()), icon (the path of the plugin icon), version (the installed version).
+#}
+
+{% include '@MauticMaisaMirror/Integration/_about.html.twig' %}
+{% include '@MauticMaisaMirror/Integration/_changelog.html.twig' %}

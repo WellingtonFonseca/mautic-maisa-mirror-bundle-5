@@ -1,0 +1,23 @@
+{#
+  The plugin's change log (Integration::getFormNotes('custom'), drawn under the fields of the first tab of its settings
+  screen). Resources/js/plugin-changelog-tab.js moves it into a tab of its own.
+  Needs: days (Service/Changelog::days()), a list of {date, items}.
+#}
+
+{% if days %}
+    <div class="maisamirror-changelog-block" data-tab-label="{{ 'mautic.maisamirror.settings.changelog'|trans }}" data-onload-callback="maisaMirrorChangelogTab">
+        <h4 class="maisamirror-changelog-title mt-lg mb-sm">{{ 'mautic.maisamirror.settings.changelog'|trans }}</h4>
+        <div class="maisamirror-changelog">
+            {% for day in days %}
+                <div class="maisamirror-changelog__day">
+                    <strong>{{ day.date }}</strong>
+                    <ul>
+                        {% for item in day.items %}
+                            <li>{{ item }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+{% endif %}
