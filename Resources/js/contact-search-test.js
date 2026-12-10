@@ -1,5 +1,5 @@
 /*
- * The Contact Search row of the settings modal: the URL input (col-7), the "Testar" button (col-2) and a status badge (col-1). Integration
+ * The Contact Search row of the settings modal: the URL input (col-9), the "Testar" button (col-2) and a status badge (col-1). Integration
  * marks the input with data-onload-callback="maisaMirrorContactSearchTest" and this rebuilds its row once the modal is up. The badge is the
  * icon badge of Assets/css/badges.css (twin of the n8n-dispatch one): a question mark with no circle that opens on hover; testing = orange
  * + refresh; error = red + X; success = green + check. The button stays disabled while the test runs. The texts are data attributes of the input.
@@ -18,7 +18,7 @@
         var def = STATES[state];
 
         $badge.attr({'data-state': state, title: text, 'aria-label': text})
-            .attr('class', 'mp-badge badge-icon badge-sm maisamirror-test-badge badge-' + def.color)
+            .attr('class', 'mp-badge badge-icon badge-md maisamirror-test-badge badge-' + def.color)
             .empty()
             .append($('<i aria-hidden="true"></i>').addClass(def.icon))
             .append($('<span class="badge-text"></span>').text(text));
@@ -30,12 +30,12 @@
         if ($input.closest('.maisamirror-test-row').length) { return; }
 
         var text = function (name) { return $input.attr('data-text-' + name) || name; };
-        var $button = $('<button type="button" class="btn btn-default"></button>').text(text('button'));
+        var $button = $('<button type="button" class="btn btn-ghost"></button>').text(text('button'));
         var $badge = $('<span></span>');
         var $row = $('<div class="row maisamirror-test-row"></div>');
 
         $input.before($row);
-        $row.append($('<div class="col-sm-7"></div>').append($input))
+        $row.append($('<div class="col-sm-9"></div>').append($input))
             .append($('<div class="col-sm-2"></div>').append($button))
             .append($('<div class="col-sm-1"></div>').append($badge));
         paint($, $badge, 'idle', text('idle'));
