@@ -7,7 +7,7 @@ use MauticPlugin\MauticMaisaMirrorBundle\Integration\MauticMaisaMirrorIntegratio
 return [
     'name'         => '+A Mirror',
     'description'  => '+A Mirror for Mautic: empty base, features to come.',
-    'version'      => '0.1.0',
+    'version'      => '0.2.0',
     'author'       => 'Wellington Fonseca',
     'services'     => [
         'integrations' => [
