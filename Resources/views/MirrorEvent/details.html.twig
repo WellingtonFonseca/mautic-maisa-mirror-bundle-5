@@ -25,10 +25,10 @@
                     </thead>
                     <tbody>
                     <tr>
-                        <td width="20%"><span class="fw-b textTitle">{{ 'mautic.maisamirror.events.status'|trans }}</span></td>
+                        <td width="20%"><span class="fw-b textTitle">{{ 'mautic.maisamirror.events.stage'|trans }}</span></td>
                         <td>
-                            <span class="mp-badge {{ event.status == 'sent' ? 'badge-green' : (event.status == 'pending' ? '' : 'badge-red') }}">{{ ('mautic.maisamirror.events.status.' ~ event.status)|trans }}</span>
-                            {% if event.reason %}<div class="text-muted small">{{ event.reason }}</div>{% endif %}
+                            {{ include('@MauticMaisaMirror/MirrorEvent/_badges.html.twig', {'step': current}, with_context = false) }}
+                            {% if current.reason %}<div class="text-muted small">{{ current.reason }}</div>{% endif %}
                         </td>
                     </tr>
                     {% for row in rows %}
@@ -47,8 +47,8 @@
                     <thead>
                         <tr>
                             <th>{{ 'mautic.maisamirror.events.date'|trans }}</th>
-                            <th>{{ 'mautic.maisamirror.events.details.step'|trans }}</th>
-                            <th>{{ 'mautic.maisamirror.events.status'|trans }}</th>
+                            <th>{{ 'mautic.maisamirror.events.stage'|trans }}</th>
+                            <th>{{ 'mautic.maisamirror.events.stepstatus'|trans }}</th>
                             <th>{{ 'mautic.maisamirror.events.details.response'|trans }}</th>
                         </tr>
                     </thead>
@@ -56,9 +56,9 @@
                     {% for step in steps %}
                         <tr>
                             <td>{{ maisamirror_date(step.date) }}</td>
-                            <td>{{ step.label }}</td>
+                            <td>{{ include('@MauticMaisaMirror/MirrorEvent/_badges.html.twig', {'step': step, 'only': 'stage'}, with_context = false) }}</td>
                             <td>
-                                <span class="mp-badge {{ step.status == 'sent' ? 'badge-green' : (step.status == 'pending' ? '' : 'badge-red') }}">{{ ('mautic.maisamirror.events.status.' ~ step.status)|trans }}</span>
+                                {{ include('@MauticMaisaMirror/MirrorEvent/_badges.html.twig', {'step': step, 'only': 'status'}, with_context = false) }}
                                 {% if step.reason %}<div class="text-muted small">{{ step.reason }}</div>{% endif %}
                             </td>
                             <td>{% if step.response %}<pre class="maisamirror-response">{{ step.response }}</pre>{% endif %}</td>

@@ -62,7 +62,7 @@
                 <thead>
                 <tr>
                     <th class="col-actions"></th>
-                    {% for column in ['date', 'status', 'contact', 'phone', 'message', 'sortkey'] %}
+                    {% for column in ['date', 'stage', 'stepstatus', 'contact', 'phone', 'message', 'sortkey'] %}
                         {{ include('@MauticCore/Helper/tableheader.html.twig', {'text': 'mautic.maisamirror.events.' ~ column, 'class': 'col-event-' ~ column}) }}
                     {% endfor %}
                 </tr>
@@ -100,15 +100,11 @@
                             </div>
                         </td>
                         <td>{{ maisamirror_date(item.dateAdded) }}</td>
+                        {% set step = current[item.id] %}
+                        <td>{{ include('@MauticMaisaMirror/MirrorEvent/_badges.html.twig', {'step': step, 'only': 'stage'}, with_context = false) }}</td>
                         <td>
-                            {% if item.status == 'sent' %}
-                                <span class="mp-badge badge-green">{{ 'mautic.maisamirror.events.status.sent'|trans }}</span>
-                            {% elseif item.status == 'pending' %}
-                                <span class="mp-badge">{{ 'mautic.maisamirror.events.status.pending'|trans }}</span>
-                            {% else %}
-                                <span class="mp-badge badge-red"{% if item.reason %} title="{{ item.reason }}"{% endif %}>{{ 'mautic.maisamirror.events.status.failed'|trans }}</span>
-                                {% if item.reason %}<div class="text-muted small">{{ item.reason }}</div>{% endif %}
-                            {% endif %}
+                            {{ include('@MauticMaisaMirror/MirrorEvent/_badges.html.twig', {'step': step, 'only': 'status'}, with_context = false) }}
+                            {% if step.reason %}<div class="text-muted small">{{ step.reason }}</div>{% endif %}
                         </td>
                         <td>
                             {% if item.leadId %}

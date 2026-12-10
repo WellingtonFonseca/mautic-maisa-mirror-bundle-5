@@ -1,0 +1,13 @@
+{#
+  The two badges of a step of a Disparo, shared by the list, the details and the history:
+    - the stage (what happened): registered, sent, delivered, read, failed, one color each;
+    - the status of the step (how it ended): success (green), failure (red; the reason in the title) or pending (gray).
+  Variables: step {stage, status, reason}; only: 'stage' / 'status' show just one of them.
+#}
+{% set stageColors = {registered: 'badge-blue', sent: 'badge-teal', delivered: 'badge-purple', read: 'badge-orange', failed: 'badge-red'} %}
+{% if only|default('') != 'status' %}
+    <span class="mp-badge {{ stageColors[step.stage]|default('badge-gray') }}">{{ ('mautic.maisamirror.events.stage.' ~ step.stage)|trans }}</span>
+{% endif %}
+{% if only|default('') != 'stage' %}
+    <span class="mp-badge {{ step.status == 'sent' ? 'badge-green' : (step.status == 'pending' ? 'badge-gray' : 'badge-red') }}"{% if step.reason %} title="{{ step.reason }}"{% endif %}>{{ ('mautic.maisamirror.events.step.' ~ step.status)|trans }}</span>
+{% endif %}

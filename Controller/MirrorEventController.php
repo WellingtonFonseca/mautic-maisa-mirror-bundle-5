@@ -65,6 +65,7 @@ class MirrorEventController extends CommonController
         return $this->delegateView([
             'viewParameters' => [
                 'items'       => $items,
+                'current'     => $this->currentSteps($em, $items),
                 'contacts'    => $this->contactNames($em, array_map(static fn (MirrorEvent $e): ?int => $e->getLeadId(), $items)),
                 'totalItems'  => $total,
                 'page'        => $page,
@@ -88,7 +89,7 @@ class MirrorEventController extends CommonController
     /**
      * Body of the details modal: the Disparo (the event) and the history of every step, the send and each status subevent.
      */
-    public function detailsAction(EntityManagerInterface $em, TranslatorInterface $translator, int $id): Response
+    public function detailsAction(EntityManagerInterface $em, int $id): Response
     {
         if (!$this->security->isGranted('plugin:plugins:manage')) {
             return $this->accessDenied();
@@ -99,17 +100,14 @@ class MirrorEventController extends CommonController
             return $this->notFound();
         }
 
-        // History: the send of the event, then each status subevent, oldest first
-        $steps = [['date' => $event->getDateAdded(), 'label' => $translator->trans('mautic.maisamirror.events.details.send'), 'status' => $event->getStatus(), 'reason' => $event->getReason(), 'response' => self::prettyJson($event->getResponse())]];
-        foreach ($em->getRepository(MirrorSubevent::class)->groupedByWamid([$event->getWamid()])[$event->getWamid()] ?? [] as $sub) {
-            $steps[] = ['date' => $sub->getDateAdded(), 'label' => $sub->getMessageStatus(), 'status' => $sub->getStatus(), 'reason' => $sub->getReason(), 'response' => self::prettyJson($sub->getResponse())];
-        }
+        $steps = self::steps($event, $em->getRepository(MirrorSubevent::class)->groupedByWamid([$event->getWamid()])[$event->getWamid()] ?? []);
 
         return $this->delegateView([
             'viewParameters'  => [
                 'event'       => $event,
                 'contactName' => $event->getLeadId() ? ($this->contactNames($em, [$event->getLeadId()])[$event->getLeadId()] ?? '#'.$event->getLeadId()) : '',
-                'steps'     => $steps,
+                'steps'       => $steps,
+                'current'     => end($steps),
             ],
             'contentTemplate' => '@MauticMaisaMirror/MirrorEvent/details.html.twig',
             'passthroughVars' => ['route' => false],
@@ -142,5 +140,42 @@ class MirrorEventController extends CommonController
         }
 
         return $names;
+    }
+
+    /**
+     * Every step the Disparo went through, oldest first: the event is "registered" (cadastrado), each status subevent is the stage that follows.
+     * Each step has a stage (what happened: registered, sent, delivered, read, failed) and a status (how the step ended: sent = success, failed, pending).
+     *
+     * @param list<MirrorSubevent> $subevents
+     *
+     * @return non-empty-list<array{date: \DateTimeInterface, stage: string, status: string, reason: ?string, response: string}>
+     */
+    public static function steps(MirrorEvent $event, array $subevents): array
+    {
+        $steps = [['date' => $event->getDateAdded(), 'stage' => 'registered', 'status' => $event->getStatus(), 'reason' => $event->getReason(), 'response' => self::prettyJson($event->getResponse())]];
+        foreach ($subevents as $sub) {
+            $steps[] = ['date' => $sub->getDateAdded(), 'stage' => $sub->getMessageStatus(), 'status' => $sub->getStatus(), 'reason' => $sub->getReason(), 'response' => self::prettyJson($sub->getResponse())];
+        }
+
+        return $steps;
+    }
+
+    /**
+     * The last step of each event of the page, by event id: what the list shows as "Status" and "Status da etapa".
+     *
+     * @param list<MirrorEvent> $items
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function currentSteps(EntityManagerInterface $em, array $items): array
+    {
+        $grouped = $em->getRepository(MirrorSubevent::class)->groupedByWamid(array_map(static fn (MirrorEvent $e): string => $e->getWamid(), $items));
+        $current = [];
+        foreach ($items as $event) {
+            $steps                        = self::steps($event, $grouped[$event->getWamid()] ?? []);
+            $current[(int) $event->getId()] = end($steps);
+        }
+
+        return $current;
     }
 }
