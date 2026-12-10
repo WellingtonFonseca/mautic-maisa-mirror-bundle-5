@@ -52,7 +52,7 @@ class PluginSettingsTabsSubscriber implements EventSubscriberInterface
             .'.maisamirror-changelog{max-height:60vh;overflow-y:auto}.maisamirror-changelog__day{margin-bottom:12px}'
             .'.maisamirror-changelog__day ul{margin:4px 0 0;padding-left:20px}'
             // Contact Search row: the idle badge is a bare question mark (no circle) that gets its circle on hover
-            .'.maisamirror-test-row{display:flex;align-items:center}.maisamirror-test-badge[data-state=idle]:not(:hover){background-color:transparent;color:var(--badge-gray)}</style>'
+            .'.maisamirror-test-row{display:flex;align-items:center}.maisamirror-test-row .btn{width:100%;height:33px;padding:0 8px;box-sizing:border-box;text-align:center;justify-content:center}.maisamirror-test-row .col-sm-1{display:flex;align-items:center;justify-content:flex-start}.maisamirror-test-badge[data-state=idle]:not(:hover){background-color:transparent;color:var(--badge-gray)}</style>'
             .'<script>'.$scripts.'</script>'
         );
     }
