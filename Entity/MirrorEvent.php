@@ -43,7 +43,7 @@ class MirrorEvent
         $builder = new ClassMetadataBuilder($metadata);
         $builder->setTable('maisa_mirror_event')
             ->setCustomRepositoryClass(MirrorEventRepository::class)
-            ->addIndex(['wamid'], 'maisa_mirror_event_wamid_idx')
+            ->addUniqueConstraint(['wamid'], 'maisa_mirror_event_wamid_idx')
             ->addIndex(['lead_id'], 'maisa_mirror_event_lead_idx')
             ->addIndex(['status'], 'maisa_mirror_event_status_idx');
         $builder->addId();

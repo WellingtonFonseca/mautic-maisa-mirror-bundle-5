@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MauticPlugin\MauticMaisaMirrorBundle\Service;
 
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Mautic\LeadBundle\Entity\Lead;
 use Mautic\LeadBundle\Model\LeadModel;
@@ -31,7 +32,7 @@ class MirrorEventSender
     {
         /** @var MirrorEventRepository $repo */
         $repo = $this->em->getRepository(MirrorEvent::class);
-        if ('' === $wamid || $repo->existsForWamid($wamid)) {
+        if (!$this->client->isPublished() || '' === $wamid || $repo->existsForWamid($wamid)) {
             return;
         }
 
@@ -44,8 +45,39 @@ class MirrorEventSender
             $event->setStatus(MirrorEvent::STATUS_FAILED, mb_substr($e->getMessage(), 0, 255));
         }
 
-        $this->em->persist($event);
-        $this->em->flush();
+        $this->store($event);
+    }
+
+    /**
+     * Plain DBAL insert, truncated to the column sizes: a DB error here must never close the entity manager shared with the DialogHSM worker.
+     * The UNIQUE wamid index makes a second worker's insert a no-op.
+     */
+    private function store(MirrorEvent $event): void
+    {
+        $cut = static fn (?string $v, int $n): ?string => null === $v ? null : mb_substr($v, 0, $n);
+
+        try {
+            $this->em->getConnection()->insert($this->em->getClassMetadata(MirrorEvent::class)->getTableName(), [
+                'wamid'             => $cut($event->getWamid(), 255),
+                'lead_id'           => $event->getLeadId(),
+                'company_id'        => $cut($event->getCompanyId(), 64),
+                'mirror_contact_id' => $event->getMirrorContactId(),
+                'source_channel'    => $cut($event->getSourceChannel(), 255),
+                'phone'             => $cut($event->getPhone(), 64),
+                'message'           => $event->getMessage(),
+                'status'            => $event->getStatus(),
+                'reason'            => $cut($event->getReason(), 255),
+                'event_id'          => $cut($event->getEventId(), 64),
+                'sort_key'          => $cut($event->getSortKey(), 64),
+                'request_body'      => $event->getRequestBody(),
+                'response'          => $event->getResponse(),
+                'date_added'        => $event->getDateAdded()->format('Y-m-d H:i:s'),
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            // already stored by another worker
+        } catch (\Throwable $e) {
+            $this->logger->error('MauticMaisaMirror: could not store the event', ['wamid' => $event->getWamid(), 'error' => $e->getMessage()]);
+        }
     }
 
     private function fill(MirrorEvent $event, int $leadId, string $channel): void

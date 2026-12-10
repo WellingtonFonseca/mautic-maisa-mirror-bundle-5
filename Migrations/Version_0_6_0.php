@@ -44,7 +44,7 @@ class Version_0_6_0 extends AbstractMigration
                 `request_body` LONGTEXT DEFAULT NULL,
                 `response` LONGTEXT DEFAULT NULL,
                 `date_added` DATETIME NOT NULL,
-                INDEX `{$this->concatPrefix('maisa_mirror_event_wamid_idx')}` (`wamid`),
+                UNIQUE INDEX `{$this->concatPrefix('maisa_mirror_event_wamid_idx')}` (`wamid`),
                 INDEX `{$this->concatPrefix('maisa_mirror_event_lead_idx')}` (`lead_id`),
                 INDEX `{$this->concatPrefix('maisa_mirror_event_status_idx')}` (`status`),
                 PRIMARY KEY(`id`)

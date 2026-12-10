@@ -9,6 +9,7 @@ use Mautic\CoreBundle\Controller\CommonController;
 use Mautic\CoreBundle\Helper\CoreParametersHelper;
 use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorEvent;
 use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorEventRepository;
+use MauticPlugin\MauticMaisaMirrorBundle\Resolver\LocaleConventions;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -43,7 +44,7 @@ class MirrorEventController extends CommonController
         }
         // Dates are typed in the system language's format (core's date picker, data-toggle="date"), in the system time zone
         $timeZone   = new \DateTimeZone((string) ($params->get('default_timezone') ?: 'UTC'));
-        $dateFormat = str_starts_with($translator->getLocale(), 'pt') || 'en_GB' === $translator->getLocale() ? 'd/m/Y' : 'm/d/Y';
+        $dateFormat = LocaleConventions::dateFormat($translator->getLocale());
         foreach (['from' => '', 'to' => '+1 day'] as $key => $shift) {
             $day = \DateTime::createFromFormat('!'.$dateFormat, trim((string) $request->query->get($key, '')), $timeZone);
             if (false !== $day) {

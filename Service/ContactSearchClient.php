@@ -51,6 +51,14 @@ class ContactSearchClient
         return $this->post(trim((string) ($keys[$urlKey] ?? '')), trim((string) ($keys['header_name'] ?? '')), (string) ($keys['header_auth'] ?? ''), $body, $label);
     }
 
+    /** The +A Mirror integration is on (Settings > Plugins). */
+    public function isPublished(): bool
+    {
+        $integration = $this->integrationHelper->getIntegrationObject(MauticMaisaMirrorIntegration::NAME);
+
+        return $integration && $integration->getIntegrationSettings()->getIsPublished();
+    }
+
     /**
      * @return array<string, mixed>
      */
