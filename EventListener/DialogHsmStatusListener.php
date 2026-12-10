@@ -45,7 +45,7 @@ class DialogHsmStatusListener
     public function preUpdate(PreUpdateEventArgs $args): void
     {
         $log = $args->getObject();
-        if (!is_a($log, self::LOG) || !$args->hasChangedField('status') || !$this->client->isPublished()) {
+        if (!is_a($log, self::LOG) || !$args->hasChangedField('status')) {
             return;
         }
 
@@ -60,6 +60,10 @@ class DialogHsmStatusListener
     {
         $pending       = $this->pending;
         $this->pending = [];
+
+        if ([] === $pending || !$this->client->isPublished()) {
+            return;
+        }
 
         foreach ($pending as [$wamid, $status]) {
             try {
