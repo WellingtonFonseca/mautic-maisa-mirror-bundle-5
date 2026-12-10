@@ -40,7 +40,7 @@
             .append($('<div class="col-sm-2"></div>').append($button))
             .append($('<div class="col-sm-1"></div>').append($badge));
         $row.after($alert);
-        paint($, $badge, 'idle', text('idle'));
+        paint($, $badge, 'idle', text('button'));
 
         // one-line danger alert under the field: the title (Erro) and the message the endpoint answered
         function showError(title, message) {

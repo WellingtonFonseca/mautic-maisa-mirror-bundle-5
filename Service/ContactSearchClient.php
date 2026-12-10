@@ -28,8 +28,7 @@ class ContactSearchClient
     {
         $integration = $this->integrationHelper->getIntegrationObject(MauticMaisaMirrorIntegration::NAME);
         $keys        = $integration ? $integration->getKeys() : [];
-
-        $company = $contact->getFieldValue('inst_id_company');
+        $company     = $contact->getFieldValue('inst_id_company');
 
         return $this->post(trim((string) ($keys['contact_search_url'] ?? '')), trim((string) ($keys['header_name'] ?? '')), (string) ($keys['header_auth'] ?? ''), [
             'dev'        => false,

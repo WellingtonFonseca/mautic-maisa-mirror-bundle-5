@@ -98,7 +98,6 @@ class MauticMaisaMirrorIntegration extends AbstractIntegration
                 $options['attr'] += [
                     'data-onload-callback' => 'maisaMirrorContactSearchTest',
                     'data-text-button'     => $this->translator->trans('mautic.maisamirror.settings.test.button'),
-                    'data-text-idle'       => $this->translator->trans('mautic.maisamirror.settings.test.button'),
                     'data-text-testing'    => $this->translator->trans('mautic.maisamirror.settings.test.testing'),
                     'data-text-error'      => $this->translator->trans('mautic.maisamirror.settings.test.error'),
                     'data-text-failed'     => $this->translator->trans('mautic.maisamirror.settings.test.failed'),
