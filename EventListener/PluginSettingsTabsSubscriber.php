@@ -20,6 +20,7 @@ class PluginSettingsTabsSubscriber implements EventSubscriberInterface
     private const SCRIPTS = [
         'plugin-about-tab.js'     => 'mauticMaisaMirrorAboutTabApi',
         'plugin-changelog-tab.js' => 'mauticMaisaMirrorChangelogTabApi',
+        'contact-search-test.js'  => 'mauticMaisaMirrorContactSearchTestApi',
     ];
 
     public static function getSubscribedEvents(): array
@@ -49,7 +50,9 @@ class PluginSettingsTabsSubscriber implements EventSubscriberInterface
             '<style>.modal-dialog:has(.maisamirror-about-block){width:780px;max-width:95vw}'
             .'.maisamirror-about{padding:24px 16px}.maisamirror-about__icon{height:160px;margin:0 auto 16px}.maisamirror-about__title{margin:0 0 8px}.maisamirror-about__text{max-width:520px;margin:0 auto}'
             .'.maisamirror-changelog{max-height:60vh;overflow-y:auto}.maisamirror-changelog__day{margin-bottom:12px}'
-            .'.maisamirror-changelog__day ul{margin:4px 0 0;padding-left:20px}</style>'
+            .'.maisamirror-changelog__day ul{margin:4px 0 0;padding-left:20px}'
+            // Contact Search row: the idle badge is a bare question mark (no circle) that gets its circle on hover
+            .'.maisamirror-test-row{display:flex;align-items:center}.maisamirror-test-badge[data-state=idle]:not(:hover){background-color:transparent;color:var(--badge-gray)}</style>'
             .'<script>'.$scripts.'</script>'
         );
     }

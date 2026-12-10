@@ -91,9 +91,21 @@ class MauticMaisaMirrorIntegration extends AbstractIntegration
         ];
 
         foreach (['header_name', 'contact_search_url', 'contact_send_event_url', 'contact_send_subevent_url'] as $field) {
-            $builder->add($field, TextType::class, [
-                    'data' => is_string($saved[$field] ?? null) ? $saved[$field] : null,
-                ] + $text('mautic.maisamirror.settings.'.$field));
+            $options = ['data' => is_string($saved[$field] ?? null) ? $saved[$field] : null] + $text('mautic.maisamirror.settings.'.$field);
+
+            if ('contact_search_url' === $field) {
+                // Resources/js/contact-search-test.js turns the input into the row: input, "Testar" button, status badge
+                $options['attr'] += [
+                    'data-onload-callback' => 'maisaMirrorContactSearchTest',
+                    'data-text-button'     => $this->translator->trans('mautic.maisamirror.settings.test.button'),
+                    'data-text-idle'       => $this->translator->trans('mautic.maisamirror.settings.test.button'),
+                    'data-text-testing'    => $this->translator->trans('mautic.maisamirror.settings.test.testing'),
+                    'data-text-error'      => $this->translator->trans('mautic.maisamirror.settings.test.error'),
+                    'data-text-success'    => $this->translator->trans('mautic.maisamirror.settings.test.success'),
+                ];
+            }
+
+            $builder->add($field, TextType::class, $options);
         }
 
         $builder->add('header_auth', VisiblePasswordType::class, [
