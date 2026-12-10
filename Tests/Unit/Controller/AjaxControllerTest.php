@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Request;
 #[Group('risk:FLUXO')]
 class AjaxControllerTest extends TestCase
 {
-    private function call(bool $granted, ?array $result, ?\Throwable $throw = null, array $post = ['url' => 'https://x.test', 'header_name' => ' H ', 'header_auth' => 'pw']): array
+    private function call(bool $granted, ?array $result, ?\Throwable $throw = null, array $post = ['url' => 'https://x.test', 'header_name' => ' H ', 'header_auth' => 'pw'], string $action = 'testContactSearchAction', string $label = 'Contact Search'): array
     {
         $security = $this->createMock(CorePermissions::class);
         $security->method('isGranted')->with('plugin:plugins:manage')->willReturn($granted);
@@ -23,15 +23,29 @@ class AjaxControllerTest extends TestCase
         if ($throw) {
             $client->method('test')->willThrowException($throw);
         } elseif ($result) {
-            $client->expects($this->once())->method('test')->with('https://x.test', 'H', 'pw')->willReturn($result);
+            $client->expects($this->once())->method('test')->with('https://x.test', 'H', 'pw', $label)->willReturn($result);
         } else {
             $client->expects($this->never())->method('test');
         }
 
         $controller = (new \ReflectionClass(AjaxController::class))->newInstanceWithoutConstructor();
-        $response   = $controller->testContactSearchAction(new Request([], $post), $security, $client);
+        $response   = $controller->$action(new Request([], $post), $security, $client);
 
         return [$response->getStatusCode(), json_decode((string) $response->getContent(), true)];
+    }
+
+    public function testContactSendEventTestsItsOwnUrlWithItsOwnLabel(): void
+    {
+        [, $json] = $this->call(true, ['status' => 200, 'body' => ''], null, ['url' => 'https://x.test', 'header_name' => ' H ', 'header_auth' => 'pw'], 'testContactSendEventAction', 'Contact Send Event');
+
+        $this->assertTrue($json['ok']);
+    }
+
+    public function testContactSendEventWithoutPermissionIsBlocked(): void
+    {
+        [$code] = $this->call(false, null, null, ['url' => 'https://x.test'], 'testContactSendEventAction', 'Contact Send Event');
+
+        $this->assertSame(403, $code);
     }
 
     public function testUserWithoutPluginPermissionIsBlockedAndEndpointNotCalled(): void
