@@ -15,8 +15,9 @@ use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorSubevent;
 class MirrorSubeventSender
 {
     /** DialogHSM status => Mirror WhatsAppMessageStatusEnum. Replies and button clicks are not sent. */
-    // The Mirror accepts these in lower case only: "SENT" / "OPENED" answer HTTP 400 '"message-status" = SENT não mapeado' (tried on 2026-12-10).
-    public const STATUS_MAP = ['sent' => 'sent', 'delivered' => 'delivered', 'read' => 'opened', 'failed' => 'failed'];
+    // The Mirror takes the DialogHSM names in lower case: "SENT" / "OPENED" / "opened" answer HTTP 400 '"message-status" = ... não mapeado'; "read" is accepted
+    // (tried against the real CRM on 2026-12-10). failed is not tried yet: no failed message was available.
+    public const STATUS_MAP = ['sent' => 'sent', 'delivered' => 'delivered', 'read' => 'read', 'failed' => 'failed'];
 
     public function __construct(
         private EntityManagerInterface $em,
