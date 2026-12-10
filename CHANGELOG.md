@@ -10,6 +10,11 @@ Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD`
 - Ao lado de Contact Search, Contact Send Event e Contact Send Subevent há o botão Testar, que chama a URL (mesmo sem salvar) e mostra Sucesso ou o erro devolvido
 - Novo comando maisamirror:contact:search para consultar o Contact Search de um contato pelo terminal
 - Novas cores de selo (verde, vermelho, laranja, azul, roxo, verde-azulado, cinza) disponíveis em todas as telas do admin
+<!-- v0.6.0 -->
+- Toda mensagem do DialogHSM (WhatsApp) enviada pelo Mautic agora é registrada como evento no Mirror: busca o contato no Contact Search e envia o evento ao Contact Send Event
+- Novo menu +A Mirror > Eventos, com a lista do que foi enviado ao Mirror (data, contato, telefone, canal de origem, mensagem e status Enviado, Pendente ou Falhou), com filtro por data
+- Contato não encontrado no Mirror fica com status Falhou e o motivo "contato não encontrado"
+- Novo campo Source channel prefix na configuração do plugin, para diferenciar instâncias do Mautic que usam o mesmo número
 
 ## 2026-12-09
 <!-- v0.1.0 -->

@@ -7,7 +7,7 @@ grupo: Visão geral
 ## 1. O que é o plugin {#o-que-e}
 
 - Plugin do Mautic 5. A finalidade ainda será definida.
-- A versão atual (0.2.0) instala e aparece em Configurações > Plugins com o ícone. Já guarda a configuração dos endpoints (veja a seção 3).
+- A versão atual (0.6.0) instala e aparece em Configurações > Plugins com o ícone. Já guarda a configuração dos endpoints (veja a seção 3).
 
 ## 2. Instalação {#instalacao}
 
@@ -17,13 +17,21 @@ grupo: Visão geral
 
 ## 3. Configuração {#configuracao}
 
-- Abra Configurações > Plugins > Maisa Mirror. Na aba de autenticação há cinco campos, todos opcionais.
+- Abra Configurações > Plugins > Maisa Mirror. Na aba de autenticação há seis campos, todos opcionais.
 - Header Name: nome do header que leva a autenticação.
 - Header Auth: valor do header. É um campo de senha; o olho mostra ou oculta o valor.
 - Contact Search, Contact Send Event e Contact Send Subevent: URLs completas dos endpoints.
+- Source channel prefix: texto digitado por você que identifica esta instância do Mautic no canal de origem do evento (instâncias diferentes podem usar o mesmo número).
 - Botão Testar (ao lado de Contact Search, Contact Send Event e Contact Send Subevent): chama a URL com `{"test": true}`, usando os valores da tela mesmo sem salvar. Mostra Sucesso se a resposta for 2xx; senão mostra o erro devolvido.
 - Pelo terminal: `php bin/console maisamirror:contact:search <id-do-contato>` consulta o Contact Search de um contato e imprime a resposta.
 
-## 4. Créditos {#creditos}
+## 4. Eventos enviados ao Mirror {#eventos}
+
+- Cada mensagem do DialogHSM (WhatsApp) enviada pelo Mautic, de campanha, disparo ou envio direto, vira um evento no Mirror.
+- O plugin busca o contato no Contact Search (pelo inst_id_company e pelo e-mail) e envia o evento ao Contact Send Event, com o telefone do contato no Mautic e o texto enviado.
+- Abra o menu +A Mirror > Eventos para ver a lista: data, contato, telefone, canal de origem, mensagem e status (Enviado, Pendente ou Falhou). Há filtro por data.
+- Contato não encontrado no Mirror: o status fica Falhou com o motivo "contato não encontrado".
+
+## 5. Créditos {#creditos}
 
 - Ícone: Empty Curved Arrows Sync Refresh, de wishforge.games, no SVG Repo, licença CC Attribution (CC BY).
