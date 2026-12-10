@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace MauticPlugin\MauticMaisaMirrorBundle\Service;
 
-use Doctrine\DBAL\Connection;
 use Mautic\LeadBundle\Entity\Lead;
-use Mautic\LeadBundle\Model\LeadModel;
 use Mautic\PluginBundle\Helper\IntegrationHelper;
 use MauticPlugin\MauticMaisaMirrorBundle\Integration\MauticMaisaMirrorIntegration;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -17,7 +15,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 class ContactSearchClient
 {
-    public function __construct(private IntegrationHelper $integrationHelper, private HttpClientInterface $httpClient, private LeadModel $leadModel)
+    public function __construct(private IntegrationHelper $integrationHelper, private HttpClientInterface $httpClient)
     {
     }
 
@@ -31,15 +29,31 @@ class ContactSearchClient
         $integration = $this->integrationHelper->getIntegrationObject(MauticMaisaMirrorIntegration::NAME);
         $keys        = $integration ? $integration->getKeys() : [];
 
-        return $this->post(trim((string) ($keys['contact_search_url'] ?? '')), trim((string) ($keys['header_name'] ?? '')), (string) ($keys['header_auth'] ?? ''), $contact);
+        $company = $contact->getFieldValue('inst_id_company');
+
+        return $this->post(trim((string) ($keys['contact_search_url'] ?? '')), trim((string) ($keys['header_name'] ?? '')), (string) ($keys['header_auth'] ?? ''), [
+            'dev'        => false,
+            'company-id' => is_numeric($company) ? (int) $company : $company,
+            'email'      => $contact->getEmail(),
+        ]);
     }
 
     /**
-     * Calls an endpoint with the values given (the settings form, saved or not).
+     * The "Testar" button of the settings modal: the URL and headers of the form (saved or not), the body is only {"test": true}.
      *
      * @return array{status: int, body: string}
      */
-    public function post(string $url, string $headerName, string $headerAuth, Lead $contact): array
+    public function test(string $url, string $headerName, string $headerAuth): array
+    {
+        return $this->post($url, $headerName, $headerAuth, ['test' => true]);
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     *
+     * @return array{status: int, body: string}
+     */
+    private function post(string $url, string $headerName, string $headerAuth, array $body): array
     {
         if ('' === $url) {
             throw new \RuntimeException('Contact Search URL is not set in the plugin settings.');
@@ -50,29 +64,8 @@ class ContactSearchClient
             $headers[$headerName] = $headerAuth;
         }
 
-        $company  = $contact->getFieldValue('inst_id_company');
-        $response = $this->httpClient->request('POST', $url, [
-            'headers' => $headers,
-            'json'    => [
-                'dev'        => false,
-                'company-id' => is_numeric($company) ? (int) $company : $company,
-                'email'      => $contact->getEmail(),
-            ],
-            'timeout' => 15,
-        ]);
+        $response = $this->httpClient->request('POST', $url, ['headers' => $headers, 'json' => $body, 'timeout' => 15]);
 
         return ['status' => $response->getStatusCode(false), 'body' => $response->getContent(false)];
-    }
-
-    /**
-     * A contact to try the endpoint with: the first one that has an email and an inst_id_company.
-     */
-    public function sampleContact(Connection $connection): ?Lead
-    {
-        $id = $connection->fetchOne("SELECT id FROM leads WHERE email IS NOT NULL AND email <> '' AND inst_id_company IS NOT NULL ORDER BY id LIMIT 1");
-
-        $contact = false !== $id ? $this->leadModel->getEntity((int) $id) : null;
-
-        return $contact instanceof Lead ? $contact : null;
     }
 }

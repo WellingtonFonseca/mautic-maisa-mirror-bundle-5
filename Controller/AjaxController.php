@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace MauticPlugin\MauticMaisaMirrorBundle\Controller;
 
-use Doctrine\DBAL\Connection;
 use Mautic\CoreBundle\Controller\AjaxController as CommonAjaxController;
 use Mautic\CoreBundle\Security\Permissions\CorePermissions;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\ContactSearchClient;
@@ -19,26 +18,19 @@ use Symfony\Component\HttpFoundation\Response;
 class AjaxController extends CommonAjaxController
 {
     /**
-     * Calls the Contact Search URL of the form (saved or not) with a sample contact; ok when the answer is 2xx.
+     * Calls the Contact Search URL of the form (saved or not) with {"test": true}; ok when the answer is 2xx.
      */
-    public function testContactSearchAction(Request $request, CorePermissions $security, ContactSearchClient $client, Connection $connection): JsonResponse
+    public function testContactSearchAction(Request $request, CorePermissions $security, ContactSearchClient $client): JsonResponse
     {
         if (!$security->isGranted('plugin:plugins:manage')) {
             return new JsonResponse(['success' => 0], Response::HTTP_FORBIDDEN);
         }
 
-        $contact = $client->sampleContact($connection);
-
-        if (null === $contact) {
-            return new JsonResponse(['success' => 1, 'ok' => false, 'message' => 'No contact with email and inst_id_company to test with.']);
-        }
-
         try {
-            $result = $client->post(
+            $result = $client->test(
                 trim((string) $request->request->get('url', '')),
                 trim((string) $request->request->get('header_name', '')),
-                (string) $request->request->get('header_auth', ''),
-                $contact
+                (string) $request->request->get('header_auth', '')
             );
         } catch (\Throwable $e) {
             return new JsonResponse(['success' => 1, 'ok' => false, 'message' => $e->getMessage()]);

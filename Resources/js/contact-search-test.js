@@ -1,14 +1,14 @@
 /*
  * The Contact Search row of the settings modal: the URL input (col-9), the "Testar" button (col-2) and a status badge (col-1). Integration
  * marks the input with data-onload-callback="maisaMirrorContactSearchTest" and this rebuilds its row once the modal is up. The badge is the
- * icon badge of Assets/css/badges.css (twin of the n8n-dispatch one): a question mark with no circle that opens on hover; testing = orange
+ * icon badge of Assets/css/badges.css (twin of the n8n-dispatch one): a bare question mark (the icon has no circle; the badge is the common one) that opens on hover; testing = orange
  * + refresh; error = red + X; success = green + check. The button stays disabled while the test runs. The texts are data attributes of the input.
  */
 (function (root) {
     'use strict';
 
     var STATES = {
-        idle:    {color: 'gray',   icon: 'ri-question-line'},
+        idle:    {color: 'gray',   icon: 'ri-question-mark'},
         testing: {color: 'orange', icon: 'ri-refresh-line ri-spin'},
         error:   {color: 'red',    icon: 'ri-close-line'},
         success: {color: 'green',  icon: 'ri-check-line'}
