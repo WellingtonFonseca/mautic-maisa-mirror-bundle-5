@@ -1,5 +1,5 @@
 /*
- * The Contact Search / Contact Send Event rows of the settings modal (the ajax action is the input's data-test-action): the URL input (col-9), the "Testar" button (col-2) and a status badge (col-1). Integration
+ * The Contact Search / Contact Send Event / Contact Send Subevent rows of the settings modal (the ajax action is the input's data-test-action): the URL input (col-9), the "Testar" button (col-2) and a status badge (col-1). Integration
  * marks the input with data-onload-callback="maisaMirrorContactSearchTest" and this rebuilds its row once the modal is up. The badge is the
  * icon badge of Assets/css/badges.css (twin of the n8n-dispatch one): a bare question mark (the icon has no circle; the badge is the common one) that opens on hover; testing = orange
  * + refresh; error = red + X; success = green + check. The button stays disabled while the test runs. The texts are data attributes of the input.

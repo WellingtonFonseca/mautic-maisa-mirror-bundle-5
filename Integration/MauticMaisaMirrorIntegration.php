@@ -27,7 +27,7 @@ class MauticMaisaMirrorIntegration extends AbstractIntegration
     public const ICON = 'plugins/MauticMaisaMirrorBundle/Assets/img/mauticmaisamirror.png';
 
     /** Settings field => ajax action of its "Testar" button (Resources/js/contact-search-test.js). */
-    private const TEST_ACTIONS = ['contact_search_url' => 'testContactSearch', 'contact_send_event_url' => 'testContactSendEvent'];
+    private const TEST_ACTIONS = ['contact_search_url' => 'testContactSearch', 'contact_send_event_url' => 'testContactSendEvent', 'contact_send_subevent_url' => 'testContactSendSubevent'];
 
     public function getName(): string
     {

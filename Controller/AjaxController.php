@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Backs the "Testar" button of the Contact Search and Contact Send Event rows in the plugin's settings modal (Resources/js/contact-search-test.js), through core's
+ * Backs the "Testar" button of the Contact Search, Contact Send Event and Contact Send Subevent rows in the plugin's settings modal (Resources/js/contact-search-test.js), through core's
  * generic ajax route: Mautic.ajaxActionRequest('plugin:MauticMaisaMirror:testContactSearch').
  */
 class AjaxController extends CommonAjaxController
@@ -31,6 +31,14 @@ class AjaxController extends CommonAjaxController
     public function testContactSendEventAction(Request $request, CorePermissions $security, ContactSearchClient $client): JsonResponse
     {
         return $this->testUrl($request, $security, $client, 'Contact Send Event');
+    }
+
+    /**
+     * Same test for the Contact Send Subevent URL of the form.
+     */
+    public function testContactSendSubeventAction(Request $request, CorePermissions $security, ContactSearchClient $client): JsonResponse
+    {
+        return $this->testUrl($request, $security, $client, 'Contact Send Subevent');
     }
 
     private function testUrl(Request $request, CorePermissions $security, ContactSearchClient $client, string $label): JsonResponse
