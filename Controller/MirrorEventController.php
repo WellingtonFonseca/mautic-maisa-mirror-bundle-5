@@ -115,7 +115,7 @@ class MirrorEventController extends CommonController
     }
 
     /** The Mirror's answer as stored, pretty-printed when it is JSON, so the <pre> of the history reads well. */
-    public static function prettyJson(?string $text): string
+    private static function prettyJson(?string $text): string
     {
         $text = trim((string) $text);
         $data = '' === $text ? null : json_decode($text, true);
@@ -150,7 +150,7 @@ class MirrorEventController extends CommonController
      *
      * @return non-empty-list<array{date: \DateTimeInterface, stage: string, status: string, reason: ?string, request: string, response: string}>
      */
-    public static function steps(MirrorEvent $event, array $subevents): array
+    private static function steps(MirrorEvent $event, array $subevents): array
     {
         $steps = [];
         // The Contact Search comes first. No Mirror contact id means it did not end well (or never ran): it carries the event's failure
