@@ -15,5 +15,5 @@ return function (ContainerConfigurator $configurator): void {
     // Integration/MauticMaisaMirrorIntegration.php is registered in Config/config.php (services.integrations) with core's service ids, as every
     // Mautic Integration is, so autowiring does not load it.
     $services->load('MauticPlugin\\MauticMaisaMirrorBundle\\', '../')
-        ->exclude('../{'.implode(',', array_merge(MauticCoreExtension::DEFAULT_EXCLUDES, ['Integration/MauticMaisaMirrorIntegration.php'])).'}');
+        ->exclude('../{'.implode(',', array_merge(MauticCoreExtension::DEFAULT_EXCLUDES, ['Integration/MauticMaisaMirrorIntegration.php', 'Message/'])).'}');
 };
