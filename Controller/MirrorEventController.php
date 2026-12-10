@@ -64,7 +64,6 @@ class MirrorEventController extends CommonController
         return $this->delegateView([
             'viewParameters' => [
                 'items'       => $items,
-                'subevents'   => $em->getRepository(MirrorSubevent::class)->groupedByWamid(array_map(static fn (MirrorEvent $e): string => $e->getWamid(), $items)),
                 'totalItems'  => $total,
                 'page'        => $page,
                 'limit'       => $limit,
@@ -81,6 +80,30 @@ class MirrorEventController extends CommonController
                 'mauticContent' => 'maisamirror_event',
                 'route'         => $this->generateUrl('mautic_maisamirror_event_index', ['page' => $page] + $query),
             ],
+        ]);
+    }
+
+    /**
+     * Body of the details modal: the Disparo (the event) and the history of every step, the send and each status subevent.
+     */
+    public function detailsAction(EntityManagerInterface $em, int $id): Response
+    {
+        if (!$this->security->isGranted('plugin:plugins:manage')) {
+            return $this->accessDenied();
+        }
+
+        $event = $em->getRepository(MirrorEvent::class)->find($id);
+        if (!$event instanceof MirrorEvent) {
+            return $this->notFound();
+        }
+
+        return $this->delegateView([
+            'viewParameters'  => [
+                'event'     => $event,
+                'subevents' => $em->getRepository(MirrorSubevent::class)->groupedByWamid([$event->getWamid()])[$event->getWamid()] ?? [],
+            ],
+            'contentTemplate' => '@MauticMaisaMirror/MirrorEvent/details.html.twig',
+            'passthroughVars' => ['route' => false],
         ]);
     }
 }

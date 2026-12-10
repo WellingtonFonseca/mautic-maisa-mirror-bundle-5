@@ -17,6 +17,11 @@ return [
                 'defaults'   => ['page' => 1],
                 'requirements' => ['page' => '\\d+'],
             ],
+            'mautic_maisamirror_event_details' => [
+                'path'         => '/maisamirror/events/details/{id}',
+                'controller'   => 'MauticPlugin\\MauticMaisaMirrorBundle\\Controller\\MirrorEventController::detailsAction',
+                'requirements' => ['id' => '\\d+'],
+            ],
         ],
     ],
     'menu'         => [

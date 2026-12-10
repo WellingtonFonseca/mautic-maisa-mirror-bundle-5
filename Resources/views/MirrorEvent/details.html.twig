@@ -1,0 +1,40 @@
+{#
+  Body of the details modal opened from the Eventos table (same idea as the Dispatch details of n8n-dispatch): the Disparo, and the history of
+  every step for checking: the send of the event, then each status subevent, oldest first.
+#}
+<div class="maisamirror-details">
+    <p>
+        <strong>{{ event.phone }}</strong> <span class="text-muted">· {{ event.sourceChannel }} · {{ event.wamid }}</span>
+        {% if event.message %}<br><span style="white-space: pre-line;">{{ event.message }}</span>{% endif %}
+    </p>
+    <h5>{{ 'mautic.maisamirror.events.details.history'|trans }}</h5>
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead>
+            <tr>
+                <th>{{ 'mautic.maisamirror.events.date'|trans }}</th>
+                <th>{{ 'mautic.maisamirror.events.details.step'|trans }}</th>
+                <th>{{ 'mautic.maisamirror.events.status'|trans }}</th>
+                <th>{{ 'mautic.maisamirror.events.details.response'|trans }}</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% set steps = [{'date': event.dateAdded, 'label': 'mautic.maisamirror.events.details.send'|trans, 'status': event.status, 'reason': event.reason, 'response': event.response}] %}
+            {% for sub in subevents %}
+                {% set steps = steps|merge([{'date': sub.dateAdded, 'label': sub.messageStatus, 'status': sub.status, 'reason': sub.reason, 'response': sub.response}]) %}
+            {% endfor %}
+            {% for step in steps %}
+                <tr>
+                    <td>{{ dateToFullConcat(step.date, 'UTC') }}</td>
+                    <td>{{ step.label }}</td>
+                    <td>
+                        <span class="mp-badge {{ step.status == 'sent' ? 'badge-green' : (step.status == 'pending' ? '' : 'badge-red') }}">{{ ('mautic.maisamirror.events.status.' ~ step.status)|trans }}</span>
+                        {% if step.reason %}<div class="text-muted small">{{ step.reason }}</div>{% endif %}
+                    </td>
+                    <td><code style="white-space: pre-wrap; word-break: break-all;">{{ step.response }}</code></td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>

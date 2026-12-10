@@ -61,7 +61,8 @@
             <table class="table table-hover" id="mirrorEventTable">
                 <thead>
                 <tr>
-                    {% for column in ['date', 'status', 'contact', 'phone', 'channel', 'message', 'wamid', 'sortkey', 'subevents'] %}
+                    <th class="col-actions"></th>
+                    {% for column in ['date', 'status', 'contact', 'phone', 'channel', 'message', 'wamid', 'sortkey'] %}
                         {{ include('@MauticCore/Helper/tableheader.html.twig', {'text': 'mautic.maisamirror.events.' ~ column, 'class': 'col-event-' ~ column}) }}
                     {% endfor %}
                 </tr>
@@ -69,6 +70,35 @@
                 <tbody>
                 {% for item in items %}
                     <tr>
+                        <td>
+                            <div class="input-group input-group-sm">
+                                <div class="ml-xs">
+                                    {% include '@MauticCore/Helper/button.html.twig' with {
+                                        buttons: [
+                                            {
+                                                label: 'mautic.core.options',
+                                                size: 'sm',
+                                                variant: 'ghost',
+                                                icon: 'ri-more-2-line',
+                                                icon_only: true,
+                                                spin: false,
+                                                attributes: {
+                                                    'data-toggle': 'dropdown',
+                                                    'type': 'button'
+                                                }
+                                            }
+                                        ]
+                                    } %}
+                                    <ul class="pull-left page-list-actions dropdown-menu" role="menu">
+                                        <li>
+                                            <a href="{{ path('mautic_maisamirror_event_details', {'id': item.id}) }}" data-toggle="ajaxmodal" data-target="#MauticSharedModal" data-header="{{ 'mautic.maisamirror.events.details.title'|trans }} (#{{ item.id }})">
+                                                <i class="ri-information-line"></i> {{ 'mautic.maisamirror.events.action.details'|trans }}
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </td>
                         <td>{{ dateToFullConcat(item.dateAdded, 'UTC') }}</td>
                         <td>
                             {% if item.status == 'sent' %}
@@ -91,15 +121,6 @@
                         <td style="min-width: 260px; white-space: pre-line;">{{ item.message }}</td>
                         <td>{{ item.wamid }}</td>
                         <td>{{ item.sortKey }}</td>
-                        <td>
-                            {% for sub in subevents[item.wamid]|default([]) %}
-                                <div>
-                                    <span class="mp-badge {{ sub.status == 'sent' ? 'badge-green' : 'badge-red' }}"{% if sub.reason %} title="{{ sub.reason }}"{% endif %}>{{ sub.messageStatus }}</span>
-                                    <span class="text-muted small">{{ dateToFullConcat(sub.dateAdded, 'UTC') }}</span>
-                                    {% if sub.reason %}<div class="text-muted small">{{ sub.reason }}</div>{% endif %}
-                                </div>
-                            {% endfor %}
-                        </td>
                     </tr>
                 {% endfor %}
                 </tbody>
