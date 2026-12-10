@@ -13,9 +13,9 @@
     {label: 'mautic.maisamirror.events.sortkey'|trans, value: event.sortKey ?: '-'},
     {label: 'mautic.maisamirror.events.message'|trans, value: event.message ?: '-'},
 ] %}
-{% set steps = [{'date': event.dateAdded, 'label': 'mautic.maisamirror.events.details.send'|trans, 'status': event.status, 'reason': event.reason, 'body': event.requestBody, 'response': event.response}] %}
+{% set steps = [{'date': event.dateAdded, 'label': 'mautic.maisamirror.events.details.send'|trans, 'status': event.status, 'reason': event.reason, 'body': event.requestBody, 'response': prettyResponse(event.response)}] %}
 {% for sub in subevents %}
-    {% set steps = steps|merge([{'date': sub.dateAdded, 'label': sub.messageStatus, 'status': sub.status, 'reason': sub.reason, 'body': sub.requestBody, 'response': sub.response}]) %}
+    {% set steps = steps|merge([{'date': sub.dateAdded, 'label': sub.messageStatus, 'status': sub.status, 'reason': sub.reason, 'body': sub.requestBody, 'response': prettyResponse(sub.response)}]) %}
 {% endfor %}
 <div class="maisamirror-details">
     <ul class="nav nav-tabs nav-tabs-contained">
@@ -67,7 +67,7 @@
                                 <span class="mp-badge {{ step.status == 'sent' ? 'badge-green' : (step.status == 'pending' ? '' : 'badge-red') }}">{{ ('mautic.maisamirror.events.status.' ~ step.status)|trans }}</span>
                                 {% if step.reason %}<div class="text-muted small">{{ step.reason }}</div>{% endif %}
                             </td>
-                            <td><code style="white-space: pre-wrap; word-break: break-all;">{{ step.response }}</code></td>
+                            <td>{% if step.response %}<pre class="maisamirror-response">{{ step.response }}</pre>{% endif %}</td>
                         </tr>
                     {% endfor %}
                     </tbody>

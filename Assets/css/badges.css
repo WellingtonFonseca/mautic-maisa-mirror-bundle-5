@@ -160,3 +160,24 @@
     width: 1100px;
     max-width: 95vw;
 }
+
+/* The Mirror's answer in the history of the details modal: a formatted block (twin of .n8ndispatch-timeline-json), long lines wrap. */
+pre.maisamirror-response {
+    margin: 0;
+    padding: 10px 12px;
+    background-color: #f5f5f5;
+    border: 1px solid #e0e0e0;
+    border-radius: 4px;
+    font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+:root[theme="dark"] pre.maisamirror-response,
+:root[theme="solarized-dark"] pre.maisamirror-response {
+    background-color: var(--layer-01);
+    border-color: var(--border-subtle-01);
+    color: var(--text-primary);
+}

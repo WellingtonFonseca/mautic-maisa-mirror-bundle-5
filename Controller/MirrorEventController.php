@@ -101,9 +101,19 @@ class MirrorEventController extends CommonController
             'viewParameters'  => [
                 'event'     => $event,
                 'subevents' => $em->getRepository(MirrorSubevent::class)->groupedByWamid([$event->getWamid()])[$event->getWamid()] ?? [],
+                'prettyResponse' => static fn (?string $text): string => self::prettyJson($text),
             ],
             'contentTemplate' => '@MauticMaisaMirror/MirrorEvent/details.html.twig',
             'passthroughVars' => ['route' => false],
         ]);
+    }
+
+    /** The Mirror's answer as stored, pretty-printed when it is JSON, so the <pre> of the history reads well. */
+    public static function prettyJson(?string $text): string
+    {
+        $text = trim((string) $text);
+        $data = '' === $text ? null : json_decode($text, true);
+
+        return is_array($data) ? (string) json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : $text;
     }
 }
