@@ -9,6 +9,7 @@ use Mautic\CoreBundle\Controller\CommonController;
 use Mautic\CoreBundle\Helper\CoreParametersHelper;
 use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorEvent;
 use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorEventRepository;
+use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorSubevent;
 use MauticPlugin\MauticMaisaMirrorBundle\Resolver\LocaleConventions;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -58,9 +59,12 @@ class MirrorEventController extends CommonController
         $total = $repo->countFiltered($filters);
         $page  = max(1, min($page, (int) (ceil($total / $limit) ?: 1)));
 
+        $items = $repo->getPage($filters, ($page - 1) * $limit, $limit);
+
         return $this->delegateView([
             'viewParameters' => [
-                'items'       => $repo->getPage($filters, ($page - 1) * $limit, $limit),
+                'items'       => $items,
+                'subevents'   => $em->getRepository(MirrorSubevent::class)->groupedByWamid(array_map(static fn (MirrorEvent $e): string => $e->getWamid(), $items)),
                 'totalItems'  => $total,
                 'page'        => $page,
                 'limit'       => $limit,

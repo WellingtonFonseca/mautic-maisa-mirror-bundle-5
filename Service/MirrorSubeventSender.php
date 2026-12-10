@@ -1,0 +1,96 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MauticPlugin\MauticMaisaMirrorBundle\Service;
+
+use Doctrine\ORM\EntityManagerInterface;
+use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorEvent;
+use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorSubevent;
+
+/**
+ * Sends one status change of a message that already has its Mirror event (Contact Send Subevent) and stores the outcome (maisa_mirror_subevent).
+ * Uses the data stored with the event: the contact is not searched again. A failed event: nothing is sent and a failed row is stored.
+ */
+class MirrorSubeventSender
+{
+    /** DialogHSM status => Mirror WhatsAppMessageStatusEnum. Replies and button clicks are not sent. */
+    public const STATUS_MAP = ['sent' => 'SENT', 'delivered' => 'DELIVERED', 'read' => 'OPENED', 'failed' => 'FAILED'];
+
+    public function __construct(
+        private EntityManagerInterface $em,
+        private ContactSearchClient $client,
+    ) {
+    }
+
+    /**
+     * @throws \RuntimeException while the event of the message is missing or pending: the messenger retries the message
+     */
+    public function send(string $wamid, string $dialogStatus): void
+    {
+        $mirrorStatus = self::STATUS_MAP[$dialogStatus] ?? null;
+        if (null === $mirrorStatus || '' === $wamid || !$this->client->isPublished()) {
+            return;
+        }
+
+        /** @var MirrorEvent|null $event */
+        $event = $this->em->getRepository(MirrorEvent::class)->findOneBy(['wamid' => $wamid]);
+        if (null !== $event) {
+            $this->em->refresh($event);
+        }
+        // The event is made asynchronously (MirrorHsmMessage): it can be missing or pending when the first status arrives, so wait for it (retries)
+        if (null === $event || MirrorEvent::STATUS_PENDING === $event->getStatus()) {
+            throw new \RuntimeException('Mirror event of '.$wamid.' is not ready');
+        }
+
+        $row = ['wamid' => mb_substr($wamid, 0, 255), 'message_status' => $mirrorStatus, 'status' => MirrorSubevent::STATUS_FAILED, 'reason' => null, 'request_body' => null, 'response' => null];
+        if (MirrorEvent::STATUS_SENT !== $event->getStatus() || null === $event->getSortKey() || null === $event->getMirrorContactId()) {
+            $row['reason'] = 'o evento falhou ou está incompleto';
+        } else {
+            $company = $event->getCompanyId();
+            $body    = [
+                'dev'              => false,
+                'company-id'       => is_numeric($company) ? (int) $company : $company,
+                'contact-id'       => $event->getMirrorContactId(),
+                'event-sort-key'   => $event->getSortKey(),
+                'source-channel'   => $event->getSourceChannel(),
+                'message-id'       => $wamid,
+                'message-status'   => $mirrorStatus,
+            ];
+            $row['request_body'] = json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            try {
+                $send            = $this->client->postToSetting('contact_send_subevent_url', $body, 'Contact Send Subevent');
+                $row['response'] = $send['body'];
+                if ($send['status'] >= 200 && $send['status'] < 300) {
+                    $row['status'] = MirrorSubevent::STATUS_SENT;
+                } else {
+                    $row['reason'] = 'envio do subevento: HTTP '.$send['status'];
+                }
+            } catch (\Throwable $e) {
+                $row['reason'] = mb_substr($e->getMessage(), 0, 255);
+            }
+        }
+
+        $this->store($row);
+    }
+
+    /**
+     * The retries ran out (no event was ever stored for the message, or the Mirror event stayed pending): the failure is recorded, nothing was sent.
+     */
+    public function recordFailure(string $wamid, string $dialogStatus, string $reason): void
+    {
+        $mirrorStatus = self::STATUS_MAP[$dialogStatus] ?? null;
+        if (null !== $mirrorStatus && '' !== $wamid) {
+            $this->store(['wamid' => mb_substr($wamid, 0, 255), 'message_status' => $mirrorStatus, 'status' => MirrorSubevent::STATUS_FAILED, 'reason' => mb_substr($reason, 0, 255), 'request_body' => null, 'response' => null]);
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function store(array $row): void
+    {
+        $row['date_added'] = (new \DateTime('now', new \DateTimeZone('UTC')))->format('Y-m-d H:i:s');
+        $this->em->getConnection()->insert($this->em->getClassMetadata(MirrorSubevent::class)->getTableName(), $row);
+    }
+}

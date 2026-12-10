@@ -61,7 +61,7 @@
             <table class="table table-hover" id="mirrorEventTable">
                 <thead>
                 <tr>
-                    {% for column in ['date', 'status', 'contact', 'phone', 'channel', 'message', 'wamid', 'sortkey'] %}
+                    {% for column in ['date', 'status', 'contact', 'phone', 'channel', 'message', 'wamid', 'sortkey', 'subevents'] %}
                         {{ include('@MauticCore/Helper/tableheader.html.twig', {'text': 'mautic.maisamirror.events.' ~ column, 'class': 'col-event-' ~ column}) }}
                     {% endfor %}
                 </tr>
@@ -91,6 +91,15 @@
                         <td style="min-width: 260px; white-space: pre-line;">{{ item.message }}</td>
                         <td>{{ item.wamid }}</td>
                         <td>{{ item.sortKey }}</td>
+                        <td>
+                            {% for sub in subevents[item.wamid]|default([]) %}
+                                <div>
+                                    <span class="mp-badge {{ sub.status == 'sent' ? 'badge-green' : 'badge-red' }}"{% if sub.reason %} title="{{ sub.reason }}"{% endif %}>{{ sub.messageStatus }}</span>
+                                    <span class="text-muted small">{{ dateToFullConcat(sub.dateAdded, 'UTC') }}</span>
+                                    {% if sub.reason %}<div class="text-muted small">{{ sub.reason }}</div>{% endif %}
+                                </div>
+                            {% endfor %}
+                        </td>
                     </tr>
                 {% endfor %}
                 </tbody>
