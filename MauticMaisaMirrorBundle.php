@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace MauticPlugin\MauticMaisaMirrorBundle;
 
-use Mautic\PluginBundle\Bundle\PluginBundleBase;
+use Mautic\IntegrationsBundle\Bundle\AbstractPluginBundle;
 
-class MauticMaisaMirrorBundle extends PluginBundleBase
+class MauticMaisaMirrorBundle extends AbstractPluginBundle
 {
 }
