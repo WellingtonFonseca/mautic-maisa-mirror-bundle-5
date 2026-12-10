@@ -48,6 +48,28 @@ class AjaxControllerTest extends TestCase
         $this->assertSame(403, $code);
     }
 
+    public function testContactSendSubeventTestsItsOwnUrlWithItsOwnLabel(): void
+    {
+        [, $json] = $this->call(true, ['status' => 200, 'body' => ''], null, ['url' => 'https://x.test', 'header_name' => ' H ', 'header_auth' => 'pw'], 'testContactSendSubeventAction', 'Contact Send Subevent');
+
+        $this->assertTrue($json['ok']);
+    }
+
+    public function testContactSendSubeventWithoutPermissionIsBlocked(): void
+    {
+        [$code] = $this->call(false, null, null, ['url' => 'https://x.test'], 'testContactSendSubeventAction', 'Contact Send Subevent');
+
+        $this->assertSame(403, $code);
+    }
+
+    public function testSubeventUrlFieldIsWiredToItsAjaxAction(): void
+    {
+        $map = (new \ReflectionClass(\MauticPlugin\MauticMaisaMirrorBundle\Integration\MauticMaisaMirrorIntegration::class))->getReflectionConstant('TEST_ACTIONS')->getValue();
+
+        $this->assertSame('testContactSendSubevent', $map['contact_send_subevent_url']);
+        $this->assertTrue(method_exists(AjaxController::class, $map['contact_send_subevent_url'].'Action'));
+    }
+
     public function testUserWithoutPluginPermissionIsBlockedAndEndpointNotCalled(): void
     {
         [$code, $json] = $this->call(false, null);
