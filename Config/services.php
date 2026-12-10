@@ -19,6 +19,8 @@ return function (ContainerConfigurator $configurator): void {
 
     // Watches the DialogHSM log rows (class checked inside); the flush hooks need the explicit tags.
     $services->set(MauticPlugin\MauticMaisaMirrorBundle\EventListener\DialogHsmStatusListener::class)
+        ->tag('doctrine.event_listener', ['event' => 'preFlush'])
+        ->tag('doctrine.event_listener', ['event' => 'onClear'])
         ->tag('doctrine.event_listener', ['event' => 'preUpdate'])
         ->tag('doctrine.event_listener', ['event' => 'postFlush']);
 };

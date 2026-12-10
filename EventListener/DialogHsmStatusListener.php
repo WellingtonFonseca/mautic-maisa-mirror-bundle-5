@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace MauticPlugin\MauticMaisaMirrorBundle\EventListener;
 
 use Doctrine\ORM\Event\PostFlushEventArgs;
+use Doctrine\ORM\Event\PreFlushEventArgs;
 use Doctrine\ORM\Event\PreUpdateEventArgs;
 use MauticPlugin\MauticMaisaMirrorBundle\Message\MirrorSubeventMessage;
+use MauticPlugin\MauticMaisaMirrorBundle\Service\ContactSearchClient;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\MirrorSubeventSender;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -25,13 +27,25 @@ class DialogHsmStatusListener
     public function __construct(
         private MessageBusInterface $bus,
         private LoggerInterface $logger,
+        private ContactSearchClient $client,
     ) {
+    }
+
+    /** A new flush starts: statuses left by a flush that failed or was rolled back are dropped. */
+    public function preFlush(PreFlushEventArgs $args): void
+    {
+        $this->pending = [];
+    }
+
+    public function onClear(): void
+    {
+        $this->pending = [];
     }
 
     public function preUpdate(PreUpdateEventArgs $args): void
     {
         $log = $args->getObject();
-        if (self::LOG !== $log::class || !$args->hasChangedField('status')) {
+        if (!is_a($log, self::LOG) || !$args->hasChangedField('status') || !$this->client->isPublished()) {
             return;
         }
 

@@ -7,6 +7,7 @@ namespace MauticPlugin\MauticMaisaMirrorBundle\Service;
 use Doctrine\ORM\EntityManagerInterface;
 use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorEvent;
 use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorSubevent;
+use Psr\Log\LoggerInterface;
 
 /**
  * Sends one status change of a message that already has its Mirror event (Contact Send Subevent) and stores the outcome (maisa_mirror_subevent).
@@ -19,9 +20,13 @@ class MirrorSubeventSender
     // (tried against the real CRM on 2026-12-10). failed is not tried yet: no failed message was available.
     public const STATUS_MAP = ['sent' => 'sent', 'delivered' => 'delivered', 'read' => 'read', 'failed' => 'failed'];
 
+    /** Order of the stages: a status is not sent after a later one of the same message (webhooks can arrive out of order). */
+    public const STATUS_RANK = ['sent' => 1, 'delivered' => 2, 'read' => 3, 'failed' => 4];
+
     public function __construct(
         private EntityManagerInterface $em,
         private ContactSearchClient $client,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -43,6 +48,15 @@ class MirrorSubeventSender
         // The event is made asynchronously (MirrorHsmMessage): it can be missing or pending when the first status arrives, so wait for it (retries)
         if (null === $event || MirrorEvent::STATUS_PENDING === $event->getStatus()) {
             throw new \RuntimeException('Mirror event of '.$wamid.' is not ready');
+        }
+
+        // Out of order: a status ranked at or below one already sent for this message is not sent
+        $maxSent = 0;
+        foreach ($this->em->getRepository(MirrorSubevent::class)->findBy(['wamid' => mb_substr($wamid, 0, 255), 'status' => MirrorSubevent::STATUS_SENT]) as $done) {
+            $maxSent = max($maxSent, self::STATUS_RANK[$done->getMessageStatus()] ?? 0);
+        }
+        if (self::STATUS_RANK[$mirrorStatus] <= $maxSent) {
+            return;
         }
 
         $row = ['wamid' => mb_substr($wamid, 0, 255), 'message_status' => $mirrorStatus, 'status' => MirrorSubevent::STATUS_FAILED, 'reason' => null, 'request_body' => null, 'response' => null];
@@ -93,6 +107,11 @@ class MirrorSubeventSender
     private function store(array $row): void
     {
         $row['date_added'] = (new \DateTime('now', new \DateTimeZone('UTC')))->format('Y-m-d H:i:s');
-        $this->em->getConnection()->insert($this->em->getClassMetadata(MirrorSubevent::class)->getTableName(), $row);
+        try {
+            $this->em->getConnection()->insert($this->em->getClassMetadata(MirrorSubevent::class)->getTableName(), $row);
+        } catch (\Throwable $e) {
+            // Not rethrown: the messenger would retry and send the subevent again
+            $this->logger->error('MauticMaisaMirror: could not store the subevent', ['wamid' => $row['wamid'], 'error' => $e->getMessage()]);
+        }
     }
 }

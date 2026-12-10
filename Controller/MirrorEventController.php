@@ -11,6 +11,7 @@ use Mautic\LeadBundle\Entity\Lead;
 use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorEvent;
 use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorEventRepository;
 use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorSubevent;
+use MauticPlugin\MauticMaisaMirrorBundle\Service\MirrorSubeventSender;
 use MauticPlugin\MauticMaisaMirrorBundle\Resolver\LocaleConventions;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -155,10 +156,12 @@ class MirrorEventController extends CommonController
         $steps = [];
         // The Contact Search comes first. No Mirror contact id means it did not end well (or never ran): it carries the event's failure
         if (null === $event->getMirrorContactId()) {
-            return [['date' => $event->getDateAdded(), 'stage' => 'search', 'status' => $event->getStatus(), 'reason' => $event->getReason(), 'request' => self::prettyJson($event->getSearchRequest()), 'response' => self::prettyJson($event->getSearchResponse())]];
+            return [['date' => $event->getDateAdded(), 'stage' => 'search', 'status' => $event->getStatus(), 'reason' => $event->getReason(), 'request' => self::prettyJson($event->getSearchRequest()), 'response' => self::prettyJson($event->getSearchResponse() ?? $event->getResponse())]];
         }
         $steps[] = ['date' => $event->getDateAdded(), 'stage' => 'search', 'status' => MirrorEvent::STATUS_SENT, 'reason' => null, 'request' => self::prettyJson($event->getSearchRequest()), 'response' => self::prettyJson($event->getSearchResponse())];
         $steps[] = ['date' => $event->getDateAdded(), 'stage' => 'registered', 'status' => $event->getStatus(), 'reason' => $event->getReason(), 'request' => self::prettyJson($event->getRequestBody()), 'response' => self::prettyJson($event->getResponse())];
+        // By stage rank, not by id: webhooks can arrive out of order (the sort is stable)
+        usort($subevents, static fn (MirrorSubevent $a, MirrorSubevent $b): int => (MirrorSubeventSender::STATUS_RANK[$a->getMessageStatus()] ?? 0) <=> (MirrorSubeventSender::STATUS_RANK[$b->getMessageStatus()] ?? 0));
         foreach ($subevents as $sub) {
             $steps[] = ['date' => $sub->getDateAdded(), 'stage' => $sub->getMessageStatus(), 'status' => $sub->getStatus(), 'reason' => $sub->getReason(), 'request' => self::prettyJson($sub->getRequestBody()), 'response' => self::prettyJson($sub->getResponse())];
         }
