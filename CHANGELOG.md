@@ -7,6 +7,7 @@ Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD`
 <!-- v0.4.0 -->
 <!-- v0.5.0 -->
 <!-- v0.6.0 -->
+<!-- v0.7.0 -->
 - A janela de configuração ganhou os campos Header Name, Header Auth (senha com olho para mostrar/ocultar) e as URLs Contact Search, Contact Send Event e Contact Send Subevent
 - Ao lado de Contact Search, Contact Send Event e Contact Send Subevent há o botão Testar, que chama a URL (mesmo sem salvar) e mostra Sucesso ou o erro devolvido
 - Novo comando maisamirror:contact:search para consultar o Contact Search de um contato pelo terminal
