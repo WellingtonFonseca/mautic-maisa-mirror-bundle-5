@@ -36,6 +36,28 @@ class AjaxController extends CommonAjaxController
             return new JsonResponse(['success' => 1, 'ok' => false, 'message' => $e->getMessage()]);
         }
 
-        return new JsonResponse(['success' => 1, 'ok' => $result['status'] >= 200 && $result['status'] < 300, 'status' => $result['status']]);
+        $ok = $result['status'] >= 200 && $result['status'] < 300;
+
+        return new JsonResponse(['success' => 1, 'ok' => $ok, 'status' => $result['status'], 'message' => $ok ? '' : self::errorMessage($result)]);
+    }
+
+    /**
+     * What the endpoint said was wrong: its "error" / "message" (JSON) or the start of the body, with the status when there is nothing else.
+     *
+     * @param array{status: int, body: string} $result
+     */
+    private static function errorMessage(array $result): string
+    {
+        $json = json_decode($result['body'], true);
+
+        foreach (['error', 'message'] as $key) {
+            if (is_array($json) && is_string($json[$key] ?? null) && '' !== trim($json[$key])) {
+                return trim($json[$key]);
+            }
+        }
+
+        $text = trim(strip_tags($result['body']));
+
+        return '' !== $text ? mb_substr($text, 0, 300) : 'HTTP '.$result['status'];
     }
 }

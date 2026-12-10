@@ -33,28 +33,38 @@
         var $button = $('<button type="button" class="btn btn-primary"></button>').text(text('button'));
         var $badge = $('<span></span>');
         var $row = $('<div class="row maisamirror-test-row"></div>');
+        var $alert = $('<div class="alert alert-danger maisamirror-test-alert" role="alert" style="display:none"></div>');
 
         $input.before($row);
         $row.append($('<div class="col-sm-9"></div>').append($input))
             .append($('<div class="col-sm-2"></div>').append($button))
             .append($('<div class="col-sm-1"></div>').append($badge));
+        $row.after($alert);
         paint($, $badge, 'idle', text('idle'));
+
+        // one-line danger alert under the field: the title (Erro) and the message the endpoint answered
+        function showError(title, message) {
+            $alert.empty().append($('<strong></strong>').text(title)).append(document.createTextNode(message ? ' ' + message : '')).attr('title', message).show();
+        }
 
         $button.on('click', function () {
             var form = $input.closest('form');
             var value = function (name) { return form.find('[name$="[apiKeys][' + name + ']"]').val() || ''; };
 
             $button.prop('disabled', true);
+            $alert.hide().empty();
             paint($, $badge, 'testing', text('testing'));
 
             Mautic.ajaxActionRequest('plugin:MauticMaisaMirror:testContactSearch', {
                 url: $input.val(), header_name: value('header_name'), header_auth: value('header_auth')
             }, function (response) {
                 var ok = !!(response && response.success && response.ok);
-                paint($, $badge, ok ? 'success' : 'error', text(ok ? 'success' : 'error') + (!ok && response && response.status ? ' (' + response.status + ')' : ''));
+                paint($, $badge, ok ? 'success' : 'error', text(ok ? 'success' : 'error'));
+                if (!ok) { showError(text('error'), response && response.message ? response.message : ''); }
                 $button.prop('disabled', false);
             }, function () {
                 paint($, $badge, 'error', text('error'));
+                showError(text('error'), text('failed'));
                 $button.prop('disabled', false);
             });
         });
