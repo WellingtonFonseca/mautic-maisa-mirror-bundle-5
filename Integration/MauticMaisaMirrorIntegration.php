@@ -6,7 +6,9 @@ namespace MauticPlugin\MauticMaisaMirrorBundle\Integration;
 
 use Mautic\PluginBundle\Entity\Integration;
 use Mautic\PluginBundle\Integration\AbstractIntegration;
+use MauticPlugin\MauticMaisaMirrorBundle\Form\Type\VisiblePasswordType;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\Changelog;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
 
 /**
  * Gives the plugin its tile on Settings > Plugins. The plugin has no keys and no features yet, so a new integration is born on, and
@@ -49,6 +51,64 @@ class MauticMaisaMirrorIntegration extends AbstractIntegration
     public function getAuthenticationType(): string
     {
         return 'none';
+    }
+
+    /**
+     * The fields of the Enabled/Auth tab: the header that carries the auth, its value and the three contact endpoints (full URLs).
+     *
+     * @return array<string, string>
+     */
+    public function getRequiredKeyFields(): array
+    {
+        return [
+            'header_name'            => 'mautic.maisamirror.settings.header_name',
+            'header_auth'            => 'mautic.maisamirror.settings.header_auth',
+            'contact_search_url'     => 'mautic.maisamirror.settings.contact_search_url',
+            'contact_send_event_url' => 'mautic.maisamirror.settings.contact_send_event_url',
+            'contact_send_subevent_url' => 'mautic.maisamirror.settings.contact_send_subevent_url',
+        ];
+    }
+
+    /**
+     * Header Auth is drawn as a password input with an eye that keeps its value (same as the n8n-dispatch webhook token). All five
+     * fields are optional; they replace the plain text fields core adds for the keys.
+     *
+     * @param \Symfony\Component\Form\FormBuilderInterface $builder
+     * @param array<string, mixed>|null                     $data    the saved keys, decrypted
+     */
+    public function appendToForm(&$builder, $data, $formArea): void
+    {
+        if ('keys' !== $formArea) {
+            return;
+        }
+
+        $saved = is_array($data) ? $data : [];
+        $text  = static fn (string $key): array => [
+            'label'      => $key,
+            'label_attr' => ['class' => 'control-label'],
+            'required'   => false,
+            'attr'       => ['class' => 'form-control', 'autocomplete' => 'off'],
+        ];
+
+        foreach (['header_name', 'contact_search_url', 'contact_send_event_url', 'contact_send_subevent_url'] as $field) {
+            $builder->add($field, TextType::class, [
+                    'data' => is_string($saved[$field] ?? null) ? $saved[$field] : null,
+                ] + $text('mautic.maisamirror.settings.'.$field));
+        }
+
+        $builder->add('header_auth', VisiblePasswordType::class, [
+            'data' => is_string($saved['header_auth'] ?? null) ? $saved['header_auth'] : null,
+            'attr' => [
+                'class'          => 'form-control',
+                'autocomplete'   => 'off',
+                'postaddon'      => 'ri-eye-line',
+                'postaddon_attr' => [
+                    'style'   => 'cursor:pointer',
+                    'title'   => 'Mostrar / ocultar',
+                    'onclick' => "var i=this.parentNode.querySelector('input');var s='password'===i.type;i.type=s?'text':'password';this.firstElementChild.className=s?'ri-eye-off-line':'ri-eye-line';",
+                ],
+            ],
+        ] + $text('mautic.maisamirror.settings.header_auth'));
     }
 
     /**
