@@ -62,7 +62,7 @@
                 <thead>
                 <tr>
                     <th class="col-actions"></th>
-                    {% for column in ['date', 'stage', 'stepstatus', 'channel', 'contact', 'phone', 'message', 'sortkey'] %}
+                    {% for column in ['date', 'stage', 'stepstatus', 'channel', 'contact', 'phone', 'sortkey'] %}
                         {{ include('@MauticCore/Helper/tableheader.html.twig', {'text': 'mautic.maisamirror.events.' ~ column, 'class': 'col-event-' ~ column}) }}
                     {% endfor %}
                 </tr>
@@ -113,7 +113,6 @@
                             {% endif %}
                         </td>
                         <td>{{ item.phone }}</td>
-                        <td style="min-width: 260px; white-space: pre-line;">{{ item.message }}</td>
                         <td>{{ item.sortKey }}</td>
                     </tr>
                 {% endfor %}
