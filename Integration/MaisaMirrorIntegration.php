@@ -25,7 +25,7 @@ class MaisaMirrorIntegration extends AbstractIntegration
 
     public function getDisplayName(): string
     {
-        return 'Maisa Mirror';
+        return '+A Mirror';
     }
 
     /**

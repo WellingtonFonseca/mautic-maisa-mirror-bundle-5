@@ -5,8 +5,8 @@ declare(strict_types=1);
 use MauticPlugin\MauticMaisaMirrorBundle\Integration\MaisaMirrorIntegration;
 
 return [
-    'name'         => 'Maisa Mirror',
-    'description'  => 'Maisa Mirror for Mautic: empty base, features to come.',
+    'name'         => '+A Mirror',
+    'description'  => '+A Mirror for Mautic: empty base, features to come.',
     'version'      => '0.1.0',
     'author'       => 'Wellington Fonseca',
     'services'     => [
