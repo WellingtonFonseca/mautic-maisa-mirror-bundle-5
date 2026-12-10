@@ -86,7 +86,7 @@ class MirrorEventController extends CommonController
     /**
      * Body of the details modal: the Disparo (the event) and the history of every step, the send and each status subevent.
      */
-    public function detailsAction(EntityManagerInterface $em, int $id): Response
+    public function detailsAction(EntityManagerInterface $em, TranslatorInterface $translator, int $id): Response
     {
         if (!$this->security->isGranted('plugin:plugins:manage')) {
             return $this->accessDenied();
@@ -97,11 +97,16 @@ class MirrorEventController extends CommonController
             return $this->notFound();
         }
 
+        // History: the send of the event, then each status subevent, oldest first
+        $steps = [['date' => $event->getDateAdded(), 'label' => $translator->trans('mautic.maisamirror.events.details.send'), 'status' => $event->getStatus(), 'reason' => $event->getReason(), 'response' => self::prettyJson($event->getResponse())]];
+        foreach ($em->getRepository(MirrorSubevent::class)->groupedByWamid([$event->getWamid()])[$event->getWamid()] ?? [] as $sub) {
+            $steps[] = ['date' => $sub->getDateAdded(), 'label' => $sub->getMessageStatus(), 'status' => $sub->getStatus(), 'reason' => $sub->getReason(), 'response' => self::prettyJson($sub->getResponse())];
+        }
+
         return $this->delegateView([
             'viewParameters'  => [
                 'event'     => $event,
-                'subevents' => $em->getRepository(MirrorSubevent::class)->groupedByWamid([$event->getWamid()])[$event->getWamid()] ?? [],
-                'prettyResponse' => static fn (?string $text): string => self::prettyJson($text),
+                'steps'     => $steps,
             ],
             'contentTemplate' => '@MauticMaisaMirror/MirrorEvent/details.html.twig',
             'passthroughVars' => ['route' => false],

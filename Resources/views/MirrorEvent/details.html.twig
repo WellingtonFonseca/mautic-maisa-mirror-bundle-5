@@ -13,10 +13,6 @@
     {label: 'mautic.maisamirror.events.sortkey'|trans, value: event.sortKey ?: '-'},
     {label: 'mautic.maisamirror.events.message'|trans, value: event.message ?: '-'},
 ] %}
-{% set steps = [{'date': event.dateAdded, 'label': 'mautic.maisamirror.events.details.send'|trans, 'status': event.status, 'reason': event.reason, 'body': event.requestBody, 'response': prettyResponse(event.response)}] %}
-{% for sub in subevents %}
-    {% set steps = steps|merge([{'date': sub.dateAdded, 'label': sub.messageStatus, 'status': sub.status, 'reason': sub.reason, 'body': sub.requestBody, 'response': prettyResponse(sub.response)}]) %}
-{% endfor %}
 <div class="maisamirror-details">
     <ul class="nav nav-tabs nav-tabs-contained">
         <li class="active"><a href="#{{ tabKey }}-details" role="tab" data-toggle="tab">{{ 'mautic.maisamirror.events.details.tab'|trans }}</a></li>
