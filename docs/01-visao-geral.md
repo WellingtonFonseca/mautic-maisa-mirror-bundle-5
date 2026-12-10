@@ -21,7 +21,7 @@ grupo: Visão geral
 - Header Name: nome do header que leva a autenticação.
 - Header Auth: valor do header. É um campo de senha; o olho mostra ou oculta o valor.
 - Contact Search, Contact Send Event e Contact Send Subevent: URLs completas dos endpoints.
-- Botão Testar (ao lado de Contact Search e de Contact Send Event): chama a URL com `{"test": true}`, usando os valores da tela mesmo sem salvar. Mostra Sucesso se a resposta for 2xx; senão mostra o erro devolvido.
+- Botão Testar (ao lado de Contact Search, Contact Send Event e Contact Send Subevent): chama a URL com `{"test": true}`, usando os valores da tela mesmo sem salvar. Mostra Sucesso se a resposta for 2xx; senão mostra o erro devolvido.
 - Pelo terminal: `php bin/console maisamirror:contact:search <id-do-contato>` consulta o Contact Search de um contato e imprime a resposta.
 
 ## 4. Créditos {#creditos}

@@ -1,6 +1,6 @@
 <p align="center"><img src="Assets/img/icon.png" alt="Maisa Mirror" height="160"></p>
 
-<h3 align="center">Maisa Mirror • 0.3.0</h3>
+<h3 align="center">Maisa Mirror • 0.4.0</h3>
 
 Mautic 5 plugin. This version is the empty base: it installs, shows in
 Settings > Plugins with its icon, and does nothing else yet. Features come later.
