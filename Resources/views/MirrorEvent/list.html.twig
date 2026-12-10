@@ -62,7 +62,7 @@
                 <thead>
                 <tr>
                     <th class="col-actions"></th>
-                    {% for column in ['date', 'stage', 'stepstatus', 'contact', 'phone', 'message', 'sortkey'] %}
+                    {% for column in ['date', 'stage', 'stepstatus', 'channel', 'contact', 'phone', 'message', 'sortkey'] %}
                         {{ include('@MauticCore/Helper/tableheader.html.twig', {'text': 'mautic.maisamirror.events.' ~ column, 'class': 'col-event-' ~ column}) }}
                     {% endfor %}
                 </tr>
@@ -106,6 +106,7 @@
                             {{ include('@MauticMaisaMirror/MirrorEvent/_badges.html.twig', {'step': step, 'only': 'status'}, with_context = false) }}
                             {% if step.reason %}<div class="text-muted small">{{ step.reason }}</div>{% endif %}
                         </td>
+                        <td>{{ item.sourceChannel }}</td>
                         <td>
                             {% if item.leadId %}
                                 <a href="{{ path('mautic_contact_action', {'objectAction': 'view', 'objectId': item.leadId}) }}" target="_blank" rel="noopener">{{ contacts[item.leadId]|default('#' ~ item.leadId) }}</a>
