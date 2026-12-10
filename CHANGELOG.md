@@ -3,6 +3,7 @@
 Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD` e uma linha `- ` por mudança (a tela do plugin lê este arquivo).
 
 ## 2026-12-10
+<!-- v0.3.0 -->
 - A janela de configuração ganhou os campos Header Name, Header Auth (senha com olho para mostrar/ocultar) e as URLs Contact Search, Contact Send Event e Contact Send Subevent
 - Ao lado de Contact Search há o botão Testar, que chama a URL (mesmo sem salvar) e mostra Sucesso ou o erro devolvido
 - Novo comando maisamirror:contact:search para consultar o Contact Search de um contato pelo terminal
