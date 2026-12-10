@@ -1,0 +1,47 @@
+{% extends '@MauticCore/Default/content.html.twig' %}
+{% block mauticContent %}maisamirror_event{% endblock %}
+{% block headerTitle %}{{ 'mautic.maisamirror.events.title'|trans }}{% endblock %}
+{% block content %}
+<div class="panel panel-default">
+    <div class="table-responsive">
+        <table class="table table-hover table-striped table-bordered">
+            <thead>
+                <tr>
+                    <th>{{ 'mautic.maisamirror.events.date'|trans }}</th>
+                    <th>{{ 'mautic.maisamirror.events.contact'|trans }}</th>
+                    <th>{{ 'mautic.maisamirror.events.phone'|trans }}</th>
+                    <th>{{ 'mautic.maisamirror.events.channel'|trans }}</th>
+                    <th>{{ 'mautic.maisamirror.events.message'|trans }}</th>
+                    <th>wamid</th>
+                    <th>sortKey</th>
+                    <th>{{ 'mautic.maisamirror.events.status'|trans }}</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for e in items %}
+                <tr>
+                    <td>{{ e.dateAdded|date('Y-m-d H:i:s') }}</td>
+                    <td>{% if e.leadId %}<a href="{{ path('mautic_contact_action', {objectAction: 'view', objectId: e.leadId}) }}">{{ e.leadId }}</a>{% endif %}{% if e.mirrorContactId %} / Mirror {{ e.mirrorContactId }}{% endif %}</td>
+                    <td>{{ e.phone }}</td>
+                    <td>{{ e.sourceChannel }}</td>
+                    <td>{{ e.message }}</td>
+                    <td>{{ e.wamid }}</td>
+                    <td>{{ e.sortKey }}</td>
+                    <td>{% if e.status == 'sent' %}<span class="label label-success">{{ 'mautic.maisamirror.events.status.sent'|trans }}</span>{% else %}<span class="label label-danger">{{ 'mautic.maisamirror.events.status.failed'|trans }}</span> {{ e.reason }}{% endif %}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="8" class="text-center">{{ 'mautic.maisamirror.events.empty'|trans }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="panel-footer">
+        {{ total }} {{ 'mautic.maisamirror.events.total'|trans }}
+        {% if pages > 1 %}
+            {% if page > 1 %}<a href="{{ path('mautic_maisamirror_event_index', {page: page - 1}) }}" data-toggle="ajax">&laquo;</a>{% endif %}
+            {{ page }} / {{ pages }}
+            {% if page < pages %}<a href="{{ path('mautic_maisamirror_event_index', {page: page + 1}) }}" data-toggle="ajax">&raquo;</a>{% endif %}
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

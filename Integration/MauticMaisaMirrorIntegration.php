@@ -69,6 +69,7 @@ class MauticMaisaMirrorIntegration extends AbstractIntegration
             'contact_search_url'     => 'mautic.maisamirror.settings.contact_search_url',
             'contact_send_event_url' => 'mautic.maisamirror.settings.contact_send_event_url',
             'contact_send_subevent_url' => 'mautic.maisamirror.settings.contact_send_subevent_url',
+            'source_channel_prefix'  => 'mautic.maisamirror.settings.source_channel_prefix',
         ];
     }
 
@@ -93,7 +94,7 @@ class MauticMaisaMirrorIntegration extends AbstractIntegration
             'attr'       => ['class' => 'form-control', 'autocomplete' => 'off'],
         ];
 
-        foreach (['header_name', 'contact_search_url', 'contact_send_event_url', 'contact_send_subevent_url'] as $field) {
+        foreach (['header_name', 'contact_search_url', 'contact_send_event_url', 'contact_send_subevent_url', 'source_channel_prefix'] as $field) {
             $options = ['data' => is_string($saved[$field] ?? null) ? $saved[$field] : null] + $text('mautic.maisamirror.settings.'.$field);
 
             if (isset(self::TEST_ACTIONS[$field])) {

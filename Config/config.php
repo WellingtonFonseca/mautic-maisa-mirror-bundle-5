@@ -7,8 +7,35 @@ use MauticPlugin\MauticMaisaMirrorBundle\Integration\MauticMaisaMirrorIntegratio
 return [
     'name'         => '+A Mirror',
     'description'  => '+A Mirror for Mautic: empty base, features to come.',
-    'version'      => '0.5.0',
+    'version'      => '0.6.0',
     'author'       => 'Wellington Fonseca',
+    'routes'       => [
+        'main' => [
+            'mautic_maisamirror_event_index' => [
+                'path'       => '/maisamirror/events/{page}',
+                'controller' => 'MauticPlugin\\MauticMaisaMirrorBundle\\Controller\\MirrorEventController::indexAction',
+                'defaults'   => ['page' => 1],
+                'requirements' => ['page' => '\\d+'],
+            ],
+        ],
+    ],
+    'menu'         => [
+        'main' => [
+            'items' => [
+                'mautic.maisamirror.menu.root' => [
+                    'id'        => 'mautic_maisamirror_root',
+                    'iconClass' => 'ri-exchange-line',
+                    'priority'  => 34,
+                ],
+                'mautic.maisamirror.menu.events' => [
+                    'route'    => 'mautic_maisamirror_event_index',
+                    'parent'   => 'mautic.maisamirror.menu.root',
+                    'priority' => 0,
+                    'checks'   => ['integration' => ['MauticMaisaMirror' => ['enabled' => true]]],
+                ],
+            ],
+        ],
+    ],
     'services'     => [
         'integrations' => [
             'mautic.integration.mauticmaisamirror' => [

@@ -38,6 +38,30 @@ class ContactSearchClient
     }
 
     /**
+     * Posts a body to one of the endpoints saved in the plugin settings (key: contact_search_url, contact_send_event_url...).
+     *
+     * @param array<string, mixed> $body
+     *
+     * @return array{status: int, body: string}
+     */
+    public function postToSetting(string $urlKey, array $body, string $label): array
+    {
+        $keys = $this->keys();
+
+        return $this->post(trim((string) ($keys[$urlKey] ?? '')), trim((string) ($keys['header_name'] ?? '')), (string) ($keys['header_auth'] ?? ''), $body, $label);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function keys(): array
+    {
+        $integration = $this->integrationHelper->getIntegrationObject(MauticMaisaMirrorIntegration::NAME);
+
+        return $integration ? $integration->getKeys() : [];
+    }
+
+    /**
      * The "Testar" button of the settings modal: the URL and headers of the form (saved or not), the body is only {"test": true}.
      *
      * @return array{status: int, body: string}

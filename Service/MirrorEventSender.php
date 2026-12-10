@@ -1,0 +1,100 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MauticPlugin\MauticMaisaMirrorBundle\Service;
+
+use Doctrine\ORM\EntityManagerInterface;
+use Mautic\LeadBundle\Entity\Lead;
+use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorEvent;
+use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorEventRepository;
+use Psr\Log\LoggerInterface;
+
+/**
+ * Sends one message of a listened plugin to the Mirror CRM: contact search, then send event, and stores the outcome
+ * (maisa_mirror_event). Never throws: a failure becomes a row with status failed.
+ */
+class MirrorEventSender
+{
+    public const CHANNEL_DIALOGHSM = 'dialoghsm';
+
+    public function __construct(
+        private EntityManagerInterface $em,
+        private ContactSearchClient $client,
+        private LoggerInterface $logger,
+    ) {
+    }
+
+    public function send(int $leadId, string $wamid, string $message, string $channel = self::CHANNEL_DIALOGHSM): void
+    {
+        /** @var MirrorEventRepository $repo */
+        $repo = $this->em->getRepository(MirrorEvent::class);
+        if ('' === $wamid || $repo->existsForWamid($wamid)) {
+            return;
+        }
+
+        $event = (new MirrorEvent())->setWamid($wamid)->setLeadId($leadId)->setMessage($message);
+
+        try {
+            $this->fill($event, $leadId, $channel);
+        } catch (\Throwable $e) {
+            $this->logger->error('MauticMaisaMirror: event failed', ['wamid' => $wamid, 'error' => $e->getMessage()]);
+            $event->setStatus(MirrorEvent::STATUS_FAILED, mb_substr($e->getMessage(), 0, 255));
+        }
+
+        $this->em->persist($event);
+        $this->em->flush();
+    }
+
+    private function fill(MirrorEvent $event, int $leadId, string $channel): void
+    {
+        $lead = $this->em->find(Lead::class, $leadId);
+        if (!$lead instanceof Lead) {
+            $event->setStatus(MirrorEvent::STATUS_FAILED, 'contato do Mautic não encontrado');
+
+            return;
+        }
+
+        $company = $lead->getFieldValue('inst_id_company');
+        $company = is_numeric($company) ? (int) $company : $company;
+        $phone   = $lead->getFieldValue('phone');
+        $event->setCompanyId(null === $company ? null : (string) $company)->setPhone(is_string($phone) && '' !== $phone ? $phone : null);
+
+        $search = $this->client->postToSetting('contact_search_url', ['dev' => false, 'company-id' => $company, 'email' => $lead->getEmail()], 'Contact Search');
+        $data   = json_decode($search['body'], true);
+        $id     = is_array($data) ? ($data['contacts'][0]['id'] ?? null) : null;
+        if ($search['status'] < 200 || $search['status'] >= 300 || !is_numeric($id)) {
+            $event->setResponse($search['body']);
+            $event->setStatus(MirrorEvent::STATUS_FAILED, 200 <= $search['status'] && $search['status'] < 300 ? 'contato não encontrado' : 'busca de contato: HTTP '.$search['status']);
+
+            return;
+        }
+        $event->setMirrorContactId((int) $id);
+
+        $prefix = trim((string) ($this->client->keys()['source_channel_prefix'] ?? ''));
+        $source = trim($prefix.' '.$channel);
+        $event->setSourceChannel($source);
+
+        $body = [
+            'dev'            => false,
+            'company-id'     => $company,
+            'contact-id'     => (int) $id,
+            'source-channel' => $source,
+            'message-id'     => $event->getWamid(),
+            'whatsapp'       => ['phone' => $event->getPhone(), 'message' => $event->getMessage()],
+            'email'          => null,
+            'sms'            => null,
+        ];
+        $event->setRequestBody(json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+
+        $send = $this->client->postToSetting('contact_send_event_url', $body, 'Contact Send Event');
+        $out  = json_decode($send['body'], true);
+        $event->setResponse($send['body']);
+        if ($send['status'] < 200 || $send['status'] >= 300 || !is_array($out) || empty($out['sortKey'])) {
+            $event->setStatus(MirrorEvent::STATUS_FAILED, 'envio do evento: HTTP '.$send['status']);
+
+            return;
+        }
+        $event->setEventId(isset($out['eventId']) ? (string) $out['eventId'] : null)->setSortKey((string) $out['sortKey'])->setStatus(MirrorEvent::STATUS_SENT);
+    }
+}
