@@ -42,9 +42,9 @@ class ContactSearchClient
      *
      * @return array{status: int, body: string}
      */
-    public function test(string $url, string $headerName, string $headerAuth): array
+    public function test(string $url, string $headerName, string $headerAuth, string $label = 'Contact Search'): array
     {
-        return $this->post($url, $headerName, $headerAuth, ['test' => true]);
+        return $this->post($url, $headerName, $headerAuth, ['test' => true], $label);
     }
 
     /**
@@ -52,10 +52,10 @@ class ContactSearchClient
      *
      * @return array{status: int, body: string}
      */
-    private function post(string $url, string $headerName, string $headerAuth, array $body): array
+    private function post(string $url, string $headerName, string $headerAuth, array $body, string $label = 'Contact Search'): array
     {
         if ('' === $url) {
-            throw new \RuntimeException('Contact Search URL is not set in the plugin settings.');
+            throw new \RuntimeException($label.' URL is not set in the plugin settings.');
         }
 
         $headers = ['Content-Type' => 'application/json'];

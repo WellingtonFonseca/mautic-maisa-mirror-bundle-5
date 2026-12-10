@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Backs the "Testar" button of the Contact Search row in the plugin's settings modal (Resources/js/contact-search-test.js), through core's
+ * Backs the "Testar" button of the Contact Search and Contact Send Event rows in the plugin's settings modal (Resources/js/contact-search-test.js), through core's
  * generic ajax route: Mautic.ajaxActionRequest('plugin:MauticMaisaMirror:testContactSearch').
  */
 class AjaxController extends CommonAjaxController
@@ -22,6 +22,19 @@ class AjaxController extends CommonAjaxController
      */
     public function testContactSearchAction(Request $request, CorePermissions $security, ContactSearchClient $client): JsonResponse
     {
+        return $this->testUrl($request, $security, $client, 'Contact Search');
+    }
+
+    /**
+     * Same test for the Contact Send Event URL of the form.
+     */
+    public function testContactSendEventAction(Request $request, CorePermissions $security, ContactSearchClient $client): JsonResponse
+    {
+        return $this->testUrl($request, $security, $client, 'Contact Send Event');
+    }
+
+    private function testUrl(Request $request, CorePermissions $security, ContactSearchClient $client, string $label): JsonResponse
+    {
         if (!$security->isGranted('plugin:plugins:manage')) {
             return new JsonResponse(['success' => 0], Response::HTTP_FORBIDDEN);
         }
@@ -30,7 +43,8 @@ class AjaxController extends CommonAjaxController
             $result = $client->test(
                 trim((string) $request->request->get('url', '')),
                 trim((string) $request->request->get('header_name', '')),
-                (string) $request->request->get('header_auth', '')
+                (string) $request->request->get('header_auth', ''),
+                $label
             );
         } catch (\Throwable $e) {
             return new JsonResponse(['success' => 1, 'ok' => false, 'message' => $e->getMessage()]);
