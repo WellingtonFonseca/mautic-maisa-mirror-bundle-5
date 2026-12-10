@@ -6,6 +6,7 @@ namespace MauticPlugin\MauticMaisaMirrorBundle\Service;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Mautic\LeadBundle\Entity\Lead;
+use Mautic\LeadBundle\Model\LeadModel;
 use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorEvent;
 use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorEventRepository;
 use Psr\Log\LoggerInterface;
@@ -20,6 +21,7 @@ class MirrorEventSender
 
     public function __construct(
         private EntityManagerInterface $em,
+        private LeadModel $leadModel,
         private ContactSearchClient $client,
         private LoggerInterface $logger,
     ) {
@@ -48,7 +50,7 @@ class MirrorEventSender
 
     private function fill(MirrorEvent $event, int $leadId, string $channel): void
     {
-        $lead = $this->em->find(Lead::class, $leadId);
+        $lead = $this->leadModel->getEntity($leadId); // getEntity loads the custom fields (inst_id_company)
         if (!$lead instanceof Lead) {
             $event->setStatus(MirrorEvent::STATUS_FAILED, 'contato do Mautic não encontrado');
 
