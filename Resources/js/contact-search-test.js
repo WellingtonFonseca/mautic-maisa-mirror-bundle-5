@@ -55,17 +55,25 @@
             $alert.hide().empty();
             paint($, $badge, 'testing', text('testing'));
 
-            Mautic.ajaxActionRequest('plugin:MauticMaisaMirror:testContactSearch', {
-                url: $input.val(), header_name: value('header_name'), header_auth: value('header_auth')
-            }, function (response) {
-                var ok = !!(response && response.success && response.ok);
-                paint($, $badge, ok ? 'success' : 'error', text(ok ? 'success' : 'error'));
-                if (!ok) { showError(text('error'), response && response.message ? response.message : ''); }
-                $button.prop('disabled', false);
-            }, function () {
-                paint($, $badge, 'error', text('error'));
-                showError(text('error'), text('failed'));
-                $button.prop('disabled', false);
+            $.ajax({
+                url: (window.mauticAjaxUrl || '') + '?action=plugin:MauticMaisaMirror:testContactSearch',
+                type: 'POST',
+                dataType: 'json',
+                data: {
+                    url: $input.val(), header_name: value('header_name'), header_auth: value('header_auth')
+                },
+                success: function (response) {
+                    var ok = !!(response && response.success && response.ok);
+                    paint($, $badge, ok ? 'success' : 'error', text(ok ? 'success' : 'error'));
+                    if (!ok) { showError(text('error'), response && response.message ? response.message : ''); }
+                },
+                error: function () {
+                    paint($, $badge, 'error', text('error'));
+                    showError(text('error'), text('failed'));
+                },
+                complete: function () {
+                    $button.prop('disabled', false);
+                }
             });
         });
     }

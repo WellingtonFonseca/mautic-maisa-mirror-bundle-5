@@ -63,7 +63,7 @@ class ContactSearchClient
             $headers[$headerName] = $headerAuth;
         }
 
-        $response = $this->httpClient->request('POST', $url, ['headers' => $headers, 'json' => $body, 'timeout' => 15]);
+        $response = $this->httpClient->request('POST', $url, ['headers' => $headers, 'json' => $body, 'timeout' => 15, 'max_redirects' => 0]);
 
         return ['status' => $response->getStatusCode(false), 'body' => $response->getContent(false)];
     }
