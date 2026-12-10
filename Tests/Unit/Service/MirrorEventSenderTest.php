@@ -1,0 +1,177 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MauticPlugin\MauticMaisaMirrorBundle\Tests\Unit\Service;
+
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Mapping\ClassMetadata;
+use Mautic\LeadBundle\Entity\Lead;
+use Mautic\LeadBundle\Model\LeadModel;
+use MauticPlugin\MauticMaisaMirrorBundle\Service\ContactSearchClient;
+use MauticPlugin\MauticMaisaMirrorBundle\Service\MirrorEventSender;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
+
+#[Group('area:plugin-settings')]
+#[Group('risk:FLUXO')]
+class MirrorEventSenderTest extends TestCase
+{
+    /** @var array<int, array<string, mixed>> */
+    private array $inserts = [];
+    /** @var array<int, array<string, mixed>> */
+    private array $updates = [];
+    /** @var array<int, array{0: string, 1: array<mixed>}> */
+    private array $posts = [];
+
+    /**
+     * @param array<string, array{status: int, body: string}> $responses by setting key
+     */
+    private function sender(array $responses, bool $published = true, bool $duplicate = false, ?Lead $lead = null, string $prefix = 'mautic'): MirrorEventSender
+    {
+        $conn = $this->createMock(Connection::class);
+        $conn->method('insert')->willReturnCallback(function (string $t, array $row) use ($duplicate): int {
+            if ($duplicate) {
+                throw $this->createMock(UniqueConstraintViolationException::class);
+            }
+            $this->inserts[] = $row;
+
+            return 1;
+        });
+        $conn->method('update')->willReturnCallback(function (string $t, array $row) {
+            $this->updates[] = $row;
+
+            return 1;
+        });
+        $meta     = $this->createMock(ClassMetadata::class);
+        $meta->method('getTableName')->willReturn('maisa_mirror_event');
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->method('getConnection')->willReturn($conn);
+        $em->method('getClassMetadata')->willReturn($meta);
+
+        $leadModel = $this->createMock(LeadModel::class);
+        $leadModel->method('getEntity')->willReturn($lead);
+
+        $client = $this->createMock(ContactSearchClient::class);
+        $client->method('isPublished')->willReturn($published);
+        $client->method('keys')->willReturn(['source_channel_prefix' => $prefix]);
+        $client->method('postToSetting')->willReturnCallback(function (string $key, array $body) use ($responses): array {
+            $this->posts[] = [$key, $body];
+
+            return $responses[$key] ?? ['status' => 500, 'body' => ''];
+        });
+
+        return new MirrorEventSender($em, $leadModel, $client, new NullLogger());
+    }
+
+    private function lead(): Lead
+    {
+        $lead = new Lead();
+        $lead->setEmail('wfonseca@maisaedu.com.br');
+        $lead->addUpdatedField('inst_id_company', '49');
+        $lead->addUpdatedField('phone', '5519999444111');
+
+        return $lead;
+    }
+
+    public function testHappyPathSearchesThenSendsEventAndStoresSortKey(): void
+    {
+        $s = $this->sender([
+            'contact_search_url'     => ['status' => 200, 'body' => '{"contacts":[{"id":4793816}],"total":1}'],
+            'contact_send_event_url' => ['status' => 200, 'body' => '{"eventId":"E1","sortKey":"SK-9"}'],
+        ], lead: $this->lead());
+
+        $s->send(367, 'wamid.ABC', 'Olá aluno');
+
+        $this->assertSame('contact_search_url', $this->posts[0][0]);
+        $this->assertSame('wfonseca@maisaedu.com.br', $this->posts[0][1]['email']);
+        $this->assertSame(49, $this->posts[0][1]['company-id']);
+        $this->assertSame('contact_send_event_url', $this->posts[1][0]);
+        $this->assertSame(4793816, $this->posts[1][1]['contact-id']);
+        $this->assertSame('mautic dialoghsm', $this->posts[1][1]['source-channel']);
+        $this->assertSame('wamid.ABC', $this->posts[1][1]['message-id']);
+        $this->assertSame(['phone' => '5519999444111', 'message' => 'Olá aluno'], $this->posts[1][1]['whatsapp']);
+        $this->assertSame('pending', $this->inserts[0]['status']);
+        $this->assertSame('sent', $this->updates[0]['status']);
+        $this->assertSame('SK-9', $this->updates[0]['sort_key']);
+        $this->assertSame('E1', $this->updates[0]['event_id']);
+        $this->assertSame(4793816, $this->updates[0]['mirror_contact_id']);
+        $this->assertStringContainsString('"contact-id":4793816', (string) $this->updates[0]['request_body']);
+    }
+
+    public function testContactNotFoundStoresFailedRowAndNeverSendsEvent(): void
+    {
+        $s = $this->sender(['contact_search_url' => ['status' => 200, 'body' => '{"contacts":[],"total":0}']], lead: $this->lead());
+
+        $s->send(367, 'wamid.X', 'm');
+
+        $this->assertCount(1, $this->posts);
+        $this->assertSame('failed', $this->updates[0]['status']);
+        $this->assertSame('contato não encontrado', $this->updates[0]['reason']);
+    }
+
+    public function testSearchHttpErrorIsFailedWithStatusReason(): void
+    {
+        $s = $this->sender(['contact_search_url' => ['status' => 502, 'body' => 'bad']], lead: $this->lead());
+
+        $s->send(367, 'wamid.X', 'm');
+
+        $this->assertSame('failed', $this->updates[0]['status']);
+        $this->assertSame('busca de contato: HTTP 502', $this->updates[0]['reason']);
+    }
+
+    public function testSendEventWithoutSortKeyIsFailed(): void
+    {
+        $s = $this->sender([
+            'contact_search_url'     => ['status' => 200, 'body' => '{"contacts":[{"id":1}]}'],
+            'contact_send_event_url' => ['status' => 200, 'body' => '{"eventId":"E"}'],
+        ], lead: $this->lead());
+
+        $s->send(367, 'wamid.X', 'm');
+
+        $this->assertSame('failed', $this->updates[0]['status']);
+        $this->assertNull($this->updates[0]['sort_key']);
+    }
+
+    public function testDuplicateWamidIsClaimedOnceAndCrmIsNotCalled(): void
+    {
+        $s = $this->sender([], duplicate: true, lead: $this->lead());
+
+        $s->send(367, 'wamid.DUP', 'm');
+
+        $this->assertSame([], $this->posts);
+        $this->assertSame([], $this->updates);
+    }
+
+    public function testUnpublishedIntegrationOrEmptyWamidDoesNothing(): void
+    {
+        $this->sender([], published: false, lead: $this->lead())->send(367, 'wamid.X', 'm');
+        $this->sender([], lead: $this->lead())->send(367, '', 'm');
+
+        $this->assertSame([], $this->inserts);
+        $this->assertSame([], $this->posts);
+    }
+
+    public function testMissingMauticLeadIsFailedRow(): void
+    {
+        $this->sender([], lead: null)->send(999, 'wamid.X', 'm');
+
+        $this->assertSame('failed', $this->updates[0]['status']);
+        $this->assertSame([], $this->posts);
+    }
+
+    public function testEmptyPrefixLeavesOnlyPluginNameAsSourceChannel(): void
+    {
+        $s = $this->sender([
+            'contact_search_url'     => ['status' => 200, 'body' => '{"contacts":[{"id":1}]}'],
+            'contact_send_event_url' => ['status' => 200, 'body' => '{"sortKey":"S"}'],
+        ], lead: $this->lead(), prefix: '');
+
+        $s->send(367, 'wamid.X', 'm');
+
+        $this->assertSame('dialoghsm', $this->posts[1][1]['source-channel']);
+    }
+}
