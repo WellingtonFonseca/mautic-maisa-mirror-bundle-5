@@ -22,7 +22,7 @@ class MirrorEventController extends CommonController
 {
     private const SESSION_VAR    = 'maisamirror.event';
     private const DEFAULT_LIMIT  = 30;
-    private const STATUSES       = [MirrorEvent::STATUS_SENT, MirrorEvent::STATUS_FAILED];
+    private const STATUSES       = [MirrorEvent::STATUS_SENT, MirrorEvent::STATUS_PENDING, MirrorEvent::STATUS_FAILED];
 
     public function indexAction(Request $request, EntityManagerInterface $em, CoreParametersHelper $params, TranslatorInterface $translator, int $page = 1): Response
     {

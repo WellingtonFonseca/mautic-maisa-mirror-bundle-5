@@ -8,7 +8,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use MauticPlugin\MauticMaisaMirrorBundle\Message\MirrorHsmMessage;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\HsmMessageRenderer;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\MirrorEventSender;
-use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -18,35 +17,33 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 class MirrorHsmMessageHandler
 {
     private const LOG      = 'MauticPlugin\\DialogHSMBundle\\Entity\\MessageLog';
-    private const STATUSES = ['pending_webhook', 'sent'];
+    // A wamid exists once the message was accepted; delivered/read mean it was sent too. Not these:
+    private const EXCLUDED = ['failed', 'dlq', 'invalid', 'queued'];
 
     public function __construct(
         private EntityManagerInterface $em,
         private MirrorEventSender $sender,
         private HsmMessageRenderer $renderer,
-        private LoggerInterface $logger,
     ) {
     }
 
     public function __invoke(MirrorHsmMessage $message): void
     {
-        try {
-            $repo = $this->em->getRepository(self::LOG);
-            // queueLogId can be a UUID string: only a numeric one is a row id
-            $log  = null !== $message->queueLogId && ctype_digit((string) $message->queueLogId) ? $repo->find((int) $message->queueLogId) : null;
-            $log ??= $repo->findOneBy(['leadId' => $message->leadId, 'templateName' => $message->templateName], ['id' => 'DESC']);
-            if (null === $log) {
-                return;
-            }
-            $this->em->refresh($log);
-            if (!in_array($log->getStatus(), self::STATUSES, true) || '' === (string) $log->getWamid()) {
-                return;
-            }
-
-            $text = $this->renderer->render($message->apiKey, $message->baseUrl, $message->templateName, $message->payloadData);
-            $this->sender->send($message->leadId, (string) $log->getWamid(), $text);
-        } catch (\Throwable $e) {
-            $this->logger->error('MauticMaisaMirror: could not send the event', ['lead' => $message->leadId, 'error' => $e->getMessage()]);
+        // No catch: an error before the claim must reach the messenger retry_strategy. MirrorEventSender::send() catches the ones after its claim.
+        $repo = $this->em->getRepository(self::LOG);
+        // queueLogId can be a UUID string: only a numeric one is a row id
+        $log  = null !== $message->queueLogId && ctype_digit((string) $message->queueLogId) ? $repo->find((int) $message->queueLogId) : null;
+        $log ??= $repo->findOneBy(['leadId' => $message->leadId, 'templateName' => $message->templateName], ['id' => 'DESC']);
+        if (null === $log) {
+            return;
         }
+        $this->em->refresh($log);
+        $status = (string) $log->getStatus();
+        if ('' === $status || in_array($status, self::EXCLUDED, true) || '' === (string) $log->getWamid()) {
+            return;
+        }
+
+        $text = $this->renderer->render($message->apiKey, $message->baseUrl, $message->templateName, $message->payloadData);
+        $this->sender->send($message->leadId, (string) $log->getWamid(), $text);
     }
 }
