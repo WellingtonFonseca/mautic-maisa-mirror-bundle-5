@@ -116,7 +116,7 @@ class MauticMaisaMirrorIntegration extends AbstractIntegration
                 'postaddon'      => 'ri-eye-line',
                 'postaddon_attr' => [
                     'style'   => 'cursor:pointer',
-                    'title'   => 'Mostrar / ocultar',
+                    'title'   => $this->translator->trans('mautic.maisamirror.settings.header_auth.toggle'),
                     'onclick' => "var i=this.parentNode.querySelector('input');var s='password'===i.type;i.type=s?'text':'password';this.firstElementChild.className=s?'ri-eye-off-line':'ri-eye-line';",
                 ],
             ],

@@ -30,7 +30,7 @@
         if ($input.closest('.maisamirror-test-row').length) { return; }
 
         var text = function (name) { return $input.attr('data-text-' + name) || name; };
-        var $button = $('<button type="button" class="btn btn-ghost"></button>').text(text('button'));
+        var $button = $('<button type="button" class="btn btn-primary"></button>').text(text('button'));
         var $badge = $('<span></span>');
         var $row = $('<div class="row maisamirror-test-row"></div>');
 

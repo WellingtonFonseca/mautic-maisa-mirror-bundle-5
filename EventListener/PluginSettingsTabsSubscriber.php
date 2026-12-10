@@ -51,8 +51,11 @@ class PluginSettingsTabsSubscriber implements EventSubscriberInterface
             .'.maisamirror-about{padding:24px 16px}.maisamirror-about__icon{height:160px;margin:0 auto 16px}.maisamirror-about__title{margin:0 0 8px}.maisamirror-about__text{max-width:520px;margin:0 auto}'
             .'.maisamirror-changelog{max-height:60vh;overflow-y:auto}.maisamirror-changelog__day{margin-bottom:12px}'
             .'.maisamirror-changelog__day ul{margin:4px 0 0;padding-left:20px}'
-            // Contact Search row: the badge is the md icon badge, colored by its state (gray when idle)
-            .'.maisamirror-test-row{display:flex;align-items:center}.maisamirror-test-row .btn{width:100%;height:33px;padding:0 8px;box-sizing:border-box;text-align:center;justify-content:center}.maisamirror-test-row .col-sm-1{display:flex;align-items:center;justify-content:flex-start}</style>'
+            // Contact Search row: a flex row, so the badge that opens on hover pushes the input (like the segment filters) instead of leaving the modal;
+            // the idle badge is a bare question mark (no circle) that gets its colored circle on hover
+            .'.maisamirror-test-row{display:flex;align-items:center;flex-wrap:nowrap}.maisamirror-test-row>div{float:none;width:auto;flex:0 0 auto}.maisamirror-test-row>div:first-child{flex:1 1 0;min-width:0}'
+            .'.maisamirror-test-row .btn{height:33px;padding:0 16px;box-sizing:border-box}.maisamirror-test-row>div:last-child{display:flex;align-items:center}'
+            .'.maisamirror-test-badge[data-state=idle]:not(:hover){background-color:transparent;color:var(--badge-gray)}</style>'
             .'<script>'.$scripts.'</script>'
         );
     }
