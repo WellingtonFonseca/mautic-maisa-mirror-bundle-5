@@ -6,11 +6,31 @@ namespace MauticPlugin\MauticMaisaMirrorBundle\DependencyInjection;
 
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Extension\PrependExtensionInterface;
 use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 use Symfony\Component\HttpKernel\DependencyInjection\Extension;
 
-class MauticMaisaMirrorExtension extends Extension
+class MauticMaisaMirrorExtension extends Extension implements PrependExtensionInterface
 {
+    /**
+     * Own async transport: run `messenger:consume maisa_mirror`. Default DSN is the Doctrine one (own queue_name), override with MAUTIC_MESSENGER_DSN_MAISA_MIRROR.
+     */
+    public function prepend(ContainerBuilder $container): void
+    {
+        $container->setParameter('env(MAUTIC_MESSENGER_DSN_MAISA_MIRROR)', 'doctrine://default?queue_name=maisa_mirror');
+        $container->prependExtensionConfig('framework', [
+            'messenger' => [
+                'transports' => [
+                    'maisa_mirror' => [
+                        'dsn'            => '%env(MAUTIC_MESSENGER_DSN_MAISA_MIRROR)%',
+                        'retry_strategy' => ['max_retries' => 3, 'delay' => 5000, 'multiplier' => 2, 'max_delay' => 60000],
+                    ],
+                ],
+                'routing' => [\MauticPlugin\MauticMaisaMirrorBundle\Message\MirrorHsmMessage::class => 'maisa_mirror'],
+            ],
+        ]);
+    }
+
     /**
      * @param mixed[] $configs
      */

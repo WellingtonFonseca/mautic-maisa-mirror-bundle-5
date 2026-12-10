@@ -14,6 +14,7 @@ use Mautic\CoreBundle\Doctrine\Mapping\ClassMetadataBuilder;
  */
 class MirrorEvent
 {
+    public const STATUS_PENDING = 'pending';
     public const STATUS_SENT   = 'sent';
     public const STATUS_FAILED = 'failed';
 

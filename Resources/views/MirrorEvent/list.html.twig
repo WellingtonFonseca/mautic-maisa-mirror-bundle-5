@@ -73,6 +73,8 @@
                         <td>
                             {% if item.status == 'sent' %}
                                 <span class="mp-badge badge-green">{{ 'mautic.maisamirror.events.status.sent'|trans }}</span>
+                            {% elseif item.status == 'pending' %}
+                                <span class="mp-badge">{{ 'mautic.maisamirror.events.status.pending'|trans }}</span>
                             {% else %}
                                 <span class="mp-badge badge-red"{% if item.reason %} title="{{ item.reason }}"{% endif %}>{{ 'mautic.maisamirror.events.status.failed'|trans }}</span>
                                 {% if item.reason %}<div class="text-muted small">{{ item.reason }}</div>{% endif %}

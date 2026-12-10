@@ -49,7 +49,7 @@ class MirrorEventController extends CommonController
             $day = \DateTime::createFromFormat('!'.$dateFormat, trim((string) $request->query->get($key, '')), $timeZone);
             if (false !== $day) {
                 $query[$key]   = $day->format($dateFormat);
-                $filters[$key] = '' === $shift ? $day : $day->modify($shift);
+                $filters[$key] = ('' === $shift ? $day : $day->modify($shift))->setTimezone(new \DateTimeZone('UTC')); // dateAdded is stored in UTC
             }
         }
 
