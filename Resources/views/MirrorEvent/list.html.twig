@@ -29,13 +29,13 @@
                 <div class="col-md-2">
                     <div class="form-group">
                         <label class="control-label" for="event-filter-from">{{ 'mautic.maisamirror.events.filter.from'|trans }}</label>
-                        <input type="date" id="event-filter-from" name="from" value="{{ filters.from|default('') }}" class="form-control">
+                        <input type="text" id="event-filter-from" name="from" value="{{ filters.from|default('') }}" class="form-control" data-toggle="date" data-format="{{ dateFormat }}" autocomplete="off">
                     </div>
                 </div>
                 <div class="col-md-2">
                     <div class="form-group">
                         <label class="control-label" for="event-filter-to">{{ 'mautic.maisamirror.events.filter.to'|trans }}</label>
-                        <input type="date" id="event-filter-to" name="to" value="{{ filters.to|default('') }}" class="form-control">
+                        <input type="text" id="event-filter-to" name="to" value="{{ filters.to|default('') }}" class="form-control" data-toggle="date" data-format="{{ dateFormat }}" autocomplete="off">
                     </div>
                 </div>
             </div>

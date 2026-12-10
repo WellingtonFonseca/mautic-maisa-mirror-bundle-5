@@ -6,10 +6,12 @@ namespace MauticPlugin\MauticMaisaMirrorBundle\Controller;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Mautic\CoreBundle\Controller\CommonController;
+use Mautic\CoreBundle\Helper\CoreParametersHelper;
 use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorEvent;
 use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorEventRepository;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * "+A Mirror > Eventos": what was sent to the Mirror CRM (table maisa_mirror_event), newest first. Same layout as the Dispatches screen of
@@ -21,7 +23,7 @@ class MirrorEventController extends CommonController
     private const DEFAULT_LIMIT  = 30;
     private const STATUSES       = [MirrorEvent::STATUS_SENT, MirrorEvent::STATUS_FAILED];
 
-    public function indexAction(Request $request, EntityManagerInterface $em, int $page = 1): Response
+    public function indexAction(Request $request, EntityManagerInterface $em, CoreParametersHelper $params, TranslatorInterface $translator, int $page = 1): Response
     {
         if (!$this->security->isGranted('plugin:plugins:manage')) {
             return $this->accessDenied();
@@ -39,11 +41,14 @@ class MirrorEventController extends CommonController
             $query['status']   = $status;
             $filters['status'] = $status;
         }
+        // Dates are typed in the system language's format (core's date picker, data-toggle="date"), in the system time zone
+        $timeZone   = new \DateTimeZone((string) ($params->get('default_timezone') ?: 'UTC'));
+        $dateFormat = str_starts_with($translator->getLocale(), 'pt') || 'en_GB' === $translator->getLocale() ? 'd/m/Y' : 'm/d/Y';
         foreach (['from' => '', 'to' => '+1 day'] as $key => $shift) {
-            $value = (string) $request->query->get($key, '');
-            if (1 === preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
-                $query[$key]   = $value;
-                $filters[$key] = new \DateTime($value.' 00:00:00 '.$shift, new \DateTimeZone('UTC'));
+            $day = \DateTime::createFromFormat('!'.$dateFormat, trim((string) $request->query->get($key, '')), $timeZone);
+            if (false !== $day) {
+                $query[$key]   = $day->format($dateFormat);
+                $filters[$key] = '' === $shift ? $day : $day->modify($shift);
             }
         }
 
@@ -60,6 +65,7 @@ class MirrorEventController extends CommonController
                 'limit'       => $limit,
                 'tmpl'        => $request->get('tmpl', 'index'),
                 'filters'     => $query,
+                'dateFormat'  => $dateFormat,
                 'hasFilters'  => [] !== $query,
                 'queryString' => [] === $query ? '' : '&'.http_build_query($query),
                 'statuses'    => self::STATUSES,
