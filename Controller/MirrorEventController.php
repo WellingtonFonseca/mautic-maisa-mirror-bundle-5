@@ -7,6 +7,7 @@ namespace MauticPlugin\MauticMaisaMirrorBundle\Controller;
 use Doctrine\ORM\EntityManagerInterface;
 use Mautic\CoreBundle\Controller\CommonController;
 use Mautic\CoreBundle\Helper\CoreParametersHelper;
+use Mautic\LeadBundle\Entity\Lead;
 use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorEvent;
 use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorEventRepository;
 use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorSubevent;
@@ -64,6 +65,7 @@ class MirrorEventController extends CommonController
         return $this->delegateView([
             'viewParameters' => [
                 'items'       => $items,
+                'contacts'    => $this->contactNames($em, array_map(static fn (MirrorEvent $e): ?int => $e->getLeadId(), $items)),
                 'totalItems'  => $total,
                 'page'        => $page,
                 'limit'       => $limit,
@@ -105,7 +107,8 @@ class MirrorEventController extends CommonController
 
         return $this->delegateView([
             'viewParameters'  => [
-                'event'     => $event,
+                'event'       => $event,
+                'contactName' => $event->getLeadId() ? ($this->contactNames($em, [$event->getLeadId()])[$event->getLeadId()] ?? '#'.$event->getLeadId()) : '',
                 'steps'     => $steps,
             ],
             'contentTemplate' => '@MauticMaisaMirror/MirrorEvent/details.html.twig',
@@ -120,5 +123,24 @@ class MirrorEventController extends CommonController
         $data = '' === $text ? null : json_decode($text, true);
 
         return is_array($data) ? (string) json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : $text;
+    }
+
+    /**
+     * The Mautic contacts' names (first + last name, else the email, else #id), as the Dispatches screen of n8n-dispatch shows them.
+     *
+     * @param list<int|null> $leadIds
+     *
+     * @return array<int, string>
+     */
+    private function contactNames(EntityManagerInterface $em, array $leadIds): array
+    {
+        $leadIds = array_values(array_unique(array_filter($leadIds)));
+        $names   = [];
+        foreach ([] === $leadIds ? [] : $em->getRepository(Lead::class)->findBy(['id' => $leadIds]) as $lead) {
+            $name = trim(trim((string) $lead->getFirstname()).' '.trim((string) $lead->getLastname()));
+            $names[(int) $lead->getId()] = '' !== $name ? $name : ('' !== trim((string) $lead->getEmail()) ? trim((string) $lead->getEmail()) : '#'.$lead->getId());
+        }
+
+        return $names;
     }
 }

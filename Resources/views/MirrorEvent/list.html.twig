@@ -62,7 +62,7 @@
                 <thead>
                 <tr>
                     <th class="col-actions"></th>
-                    {% for column in ['date', 'status', 'contact', 'phone', 'channel', 'message', 'wamid', 'sortkey'] %}
+                    {% for column in ['date', 'status', 'contact', 'phone', 'message', 'sortkey'] %}
                         {{ include('@MauticCore/Helper/tableheader.html.twig', {'text': 'mautic.maisamirror.events.' ~ column, 'class': 'col-event-' ~ column}) }}
                     {% endfor %}
                 </tr>
@@ -99,7 +99,7 @@
                                 </div>
                             </div>
                         </td>
-                        <td>{{ dateToFullConcat(item.dateAdded, 'UTC') }}</td>
+                        <td>{{ maisamirror_date(item.dateAdded) }}</td>
                         <td>
                             {% if item.status == 'sent' %}
                                 <span class="mp-badge badge-green">{{ 'mautic.maisamirror.events.status.sent'|trans }}</span>
@@ -112,14 +112,11 @@
                         </td>
                         <td>
                             {% if item.leadId %}
-                                <a href="{{ path('mautic_contact_action', {'objectAction': 'view', 'objectId': item.leadId}) }}" target="_blank" rel="noopener">#{{ item.leadId }}</a>
+                                <a href="{{ path('mautic_contact_action', {'objectAction': 'view', 'objectId': item.leadId}) }}" target="_blank" rel="noopener">{{ contacts[item.leadId]|default('#' ~ item.leadId) }}</a>
                             {% endif %}
-                            {% if item.mirrorContactId %}<span class="text-muted small"> Mirror {{ item.mirrorContactId }}</span>{% endif %}
                         </td>
                         <td>{{ item.phone }}</td>
-                        <td>{{ item.sourceChannel }}</td>
                         <td style="min-width: 260px; white-space: pre-line;">{{ item.message }}</td>
-                        <td>{{ item.wamid }}</td>
                         <td>{{ item.sortKey }}</td>
                     </tr>
                 {% endfor %}
