@@ -16,6 +16,10 @@ Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD`
 - Novo menu +A Mirror > Eventos, com a lista do que foi enviado ao Mirror (data, contato, telefone, canal de origem, mensagem e status Enviado, Pendente ou Falhou), com filtro por data
 - Contato não encontrado no Mirror fica com status Falhou e o motivo "contato não encontrado"
 - Novo campo Source channel prefix na configuração do plugin, para diferenciar instâncias do Mautic que usam o mesmo número
+<!-- v0.7.1 -->
+- Cada mudança de status de uma mensagem do DialogHSM (enviado, entregue, lido ou falhou) agora é enviada ao Mirror como subevento, no Contact Send Subevent; respostas e cliques em botões não são enviados
+- Subevento de mensagem sem evento enviado ao Mirror (ou com evento que falhou) não é enviado e fica registrado como Falhou com o motivo
+- Na lista +A Mirror > Eventos, nova ação Detalhes: mostra o histórico de cada passo (envio do evento e cada status) para conferência
 
 ## 2026-12-09
 <!-- v0.1.0 -->

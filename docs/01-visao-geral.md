@@ -31,6 +31,9 @@ grupo: Visão geral
 - O plugin busca o contato no Contact Search (pelo inst_id_company e pelo e-mail) e envia o evento ao Contact Send Event, com o telefone do contato no Mautic e o texto enviado.
 - Abra o menu +A Mirror > Eventos para ver a lista: data, contato, telefone, canal de origem, mensagem e status (Enviado, Pendente ou Falhou). Há filtro por data.
 - Contato não encontrado no Mirror: o status fica Falhou com o motivo "contato não encontrado".
+- Cada mudança de status da mensagem (enviado, entregue, lido ou falhou) é enviada ao Contact Send Subevent como subevento. Respostas e cliques em botões não são enviados.
+- Sem evento enviado ao Mirror para a mensagem (ou com evento Falhou), o subevento não é enviado e fica Falhou com o motivo.
+- Na lista de Eventos, use a ação Detalhes para ver o histórico de cada passo (envio do evento e cada status).
 
 ## 5. Créditos {#creditos}
 
