@@ -18,6 +18,7 @@ use Psr\Log\LoggerInterface;
 class MirrorEventSender
 {
     public const CHANNEL_DIALOGHSM = 'dialoghsm';
+    public const CHANNEL_EMAIL     = 'email';
 
     public function __construct(
         private EntityManagerInterface $em,
@@ -27,20 +28,26 @@ class MirrorEventSender
     ) {
     }
 
-    public function send(int $leadId, string $wamid, string $message, string $channel = self::CHANNEL_DIALOGHSM): void
+    /**
+     * @param array<string, mixed>|null $email the "email" block of the body (channel email); null = a WhatsApp message
+     */
+    public function send(int $leadId, string $wamid, string $message, string $channel = self::CHANNEL_DIALOGHSM, ?array $email = null): void
     {
         if (!$this->client->isPublished() || '' === $wamid) {
             return;
         }
 
         // Claim the wamid first: the UNIQUE index lets only one worker through, so the CRM is called once per message
-        $event = (new MirrorEvent())->setWamid($wamid)->setLeadId($leadId)->setMessage($message)->setStatus(MirrorEvent::STATUS_PENDING);
+        $event = (new MirrorEvent())->setWamid($wamid)->setLeadId($leadId)->setMessage($message)->setChannel($channel)->setStatus(MirrorEvent::STATUS_PENDING);
+        if (null !== $email) {
+            $event->setEmail(isset($email['email']) ? (string) $email['email'] : null);
+        }
         if (!$this->claim($event)) {
             return;
         }
 
         try {
-            $this->fill($event, $leadId, $channel);
+            $this->fill($event, $leadId, $channel, $email);
         } catch (\Throwable $e) {
             $this->logger->error('MauticMaisaMirror: event failed', ['wamid' => $wamid, 'error' => $e->getMessage()]);
             $event->setStatus(MirrorEvent::STATUS_FAILED, mb_substr($e->getMessage(), 0, 255));
@@ -61,6 +68,8 @@ class MirrorEventSender
                 'wamid'      => mb_substr($event->getWamid(), 0, 255),
                 'lead_id'    => $event->getLeadId(),
                 'message'    => $event->getMessage(),
+                'channel'    => mb_substr($event->getChannel(), 0, 32),
+                'email'      => null === $event->getEmail() ? null : mb_substr($event->getEmail(), 0, 255),
                 'status'     => MirrorEvent::STATUS_PENDING,
                 'date_added' => $event->getDateAdded()->format('Y-m-d H:i:s'),
             ]);
@@ -107,7 +116,10 @@ class MirrorEventSender
         return $this->em->getClassMetadata(MirrorEvent::class)->getTableName();
     }
 
-    private function fill(MirrorEvent $event, int $leadId, string $channel): void
+    /**
+     * @param array<string, mixed>|null $emailBlock
+     */
+    private function fill(MirrorEvent $event, int $leadId, string $channel, ?array $emailBlock): void
     {
         $lead = $this->leadModel->getEntity($leadId); // getEntity loads the custom fields (inst_id_company)
         if (!$lead instanceof Lead) {
@@ -143,8 +155,8 @@ class MirrorEventSender
             'contact-id'     => (int) $id,
             'source-channel' => $source,
             'message-id'     => $event->getWamid(),
-            'whatsapp'       => ['phone' => $event->getPhone(), 'message' => $event->getMessage()],
-            'email'          => null,
+            'whatsapp'       => null === $emailBlock ? ['phone' => $event->getPhone(), 'message' => $event->getMessage()] : null,
+            'email'          => $emailBlock,
             'sms'            => null,
         ];
         $event->setRequestBody(json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));

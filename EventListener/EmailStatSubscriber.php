@@ -1,0 +1,79 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MauticPlugin\MauticMaisaMirrorBundle\EventListener;
+
+use Mautic\EmailBundle\EmailEvents;
+use Mautic\EmailBundle\Event\EmailStatEvent;
+use MauticPlugin\MauticMaisaMirrorBundle\Message\MirrorEmailMessage;
+use MauticPlugin\MauticMaisaMirrorBundle\Service\ContactSearchClient;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DelayStamp;
+
+/**
+ * Every Mautic email to a contact (segment, campaign, direct, API) saves one Stat through EmailStatModel::saveEntities(), which fires PRE/POST_SAVE.
+ * PRE notes the stats with no id yet (new sends; later saves of an old stat are an open or a bounce, not a send), POST queues one MirrorEmailMessage per
+ * new stat, delayed: Mautic saves the stat before the transport sends and deletes it when the transport fails, so the handler runs after that.
+ * Hot send loop: no HTTP and no entity loading here, and it never throws (a send must not fail because of the Mirror).
+ */
+class EmailStatSubscriber implements EventSubscriberInterface
+{
+    public const DELAY_MS = 120000;
+
+    /** @var array<int, true> spl_object_id of the stats that were new at PRE_SAVE */
+    private array $new = [];
+
+    public function __construct(
+        private ContactSearchClient $client,
+        private MessageBusInterface $bus,
+        private LoggerInterface $logger,
+    ) {
+    }
+
+    public static function getSubscribedEvents(): array
+    {
+        return [
+            EmailEvents::ON_EMAIL_STAT_PRE_SAVE  => 'onPreSave',
+            EmailEvents::ON_EMAIL_STAT_POST_SAVE => 'onPostSave',
+        ];
+    }
+
+    public function onPreSave(EmailStatEvent $event): void
+    {
+        foreach ($event->getStats() as $stat) {
+            if (null === $stat->getId() && null !== $stat->getLead()) {
+                $this->new[spl_object_id($stat)] = true;
+            }
+        }
+    }
+
+    public function onPostSave(EmailStatEvent $event): void
+    {
+        try {
+            $published = $this->client->isPublished();
+        } catch (\Throwable) {
+            $published = false;
+        }
+
+        foreach ($event->getStats() as $stat) {
+            $key = spl_object_id($stat);
+            if (!isset($this->new[$key])) {
+                continue;
+            }
+            unset($this->new[$key]);
+
+            if (!$published || null === $stat->getId()) {
+                continue;
+            }
+
+            try {
+                $this->bus->dispatch(new MirrorEmailMessage((int) $stat->getId()), [new DelayStamp(self::DELAY_MS)]);
+            } catch (\Throwable $e) {
+                $this->logger->error('MauticMaisaMirror: could not queue the email event', ['stat' => $stat->getId(), 'error' => $e->getMessage()]);
+            }
+        }
+    }
+}

@@ -26,6 +26,8 @@ class MirrorEvent
     private ?string $sourceChannel = null;
     private ?string $phone = null;
     private ?string $message = null;
+    private string $channel = 'dialoghsm';
+    private ?string $email = null;
     private string $status = self::STATUS_SENT;
     private ?string $reason = null;
     private ?string $eventId = null;
@@ -48,7 +50,8 @@ class MirrorEvent
             ->setCustomRepositoryClass(MirrorEventRepository::class)
             ->addUniqueConstraint(['wamid'], 'maisa_mirror_event_wamid_idx')
             ->addIndex(['lead_id'], 'maisa_mirror_event_lead_idx')
-            ->addIndex(['status'], 'maisa_mirror_event_status_idx');
+            ->addIndex(['status'], 'maisa_mirror_event_status_idx')
+            ->addIndex(['channel'], 'maisa_mirror_event_channel_idx');
         $builder->addId();
 
         foreach ([
@@ -60,6 +63,8 @@ class MirrorEvent
             ['reason', Types::STRING, 'reason', 255, true],
             ['eventId', Types::STRING, 'event_id', 64, true],
             ['sortKey', Types::STRING, 'sort_key', 64, true],
+            ['channel', Types::STRING, 'channel', 32, false],
+            ['email', Types::STRING, 'email', 255, true],
         ] as [$field, $type, $column, $length, $nullable]) {
             $b = $builder->createField($field, $type)->columnName($column)->length($length);
             $nullable ? $b->nullable()->build() : $b->build();
@@ -111,6 +116,17 @@ class MirrorEvent
     public function getMessage(): ?string
     {
         return $this->message;
+    }
+
+    /** Listened source: 'dialoghsm' (WhatsApp) or 'email'. */
+    public function getChannel(): string
+    {
+        return $this->channel;
+    }
+
+    public function getEmail(): ?string
+    {
+        return $this->email;
     }
 
     public function getStatus(): string
@@ -193,6 +209,20 @@ class MirrorEvent
     public function setMessage(?string $message): self
     {
         $this->message = $message;
+
+        return $this;
+    }
+
+    public function setChannel(string $channel): self
+    {
+        $this->channel = $channel;
+
+        return $this;
+    }
+
+    public function setEmail(?string $email): self
+    {
+        $this->email = $email;
 
         return $this;
     }

@@ -29,6 +29,7 @@ class MauticMaisaMirrorExtension extends Extension implements PrependExtensionIn
                 'routing' => [
                     \MauticPlugin\MauticMaisaMirrorBundle\Message\MirrorHsmMessage::class      => 'maisa_mirror',
                     \MauticPlugin\MauticMaisaMirrorBundle\Message\MirrorSubeventMessage::class => 'maisa_mirror',
+                    \MauticPlugin\MauticMaisaMirrorBundle\Message\MirrorEmailMessage::class      => 'maisa_mirror',
                 ],
             ],
         ]);

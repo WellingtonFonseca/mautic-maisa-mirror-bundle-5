@@ -7,7 +7,9 @@
 {% set rows = [
     {label: 'mautic.maisamirror.events.date'|trans, value: maisamirror_date(event.dateAdded)},
     {label: 'mautic.maisamirror.events.contact'|trans, value: contactName ?: '-'},
-    {label: 'mautic.maisamirror.events.phone'|trans, value: event.phone ?: '-'},
+    'email' == event.channel
+        ? {label: 'mautic.maisamirror.events.email'|trans, value: event.email ?: '-'}
+        : {label: 'mautic.maisamirror.events.phone'|trans, value: event.phone ?: '-'},
     {label: 'mautic.maisamirror.events.channel'|trans, value: event.sourceChannel ?: '-'},
     {label: 'mautic.maisamirror.events.wamid'|trans, value: event.wamid},
     {label: 'mautic.maisamirror.events.sortkey'|trans, value: event.sortKey ?: '-'},
