@@ -163,7 +163,7 @@ class MirrorEventController extends CommonController
         $messageId = null;
         if (null !== $event->getSmsSendId()) {
             try {
-                $found     = $em->getConnection()->fetchOne('SELECT message_id FROM infobip_sms_sends WHERE id = ?', [$event->getSmsSendId()]);
+                $found     = $em->getConnection()->fetchOne('SELECT message_id FROM '.(defined('MAUTIC_TABLE_PREFIX') ? MAUTIC_TABLE_PREFIX : '').'infobip_sms_sends WHERE id = ?', [$event->getSmsSendId()]);
                 $messageId = false === $found || null === $found ? null : (string) $found;
             } catch (\Throwable) {
                 // Infobip plugin not installed: no message id to show
