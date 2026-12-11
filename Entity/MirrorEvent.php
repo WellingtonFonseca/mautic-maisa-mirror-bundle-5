@@ -53,7 +53,8 @@ class MirrorEvent
             ->addUniqueConstraint(['wamid'], 'maisa_mirror_event_wamid_idx')
             ->addIndex(['lead_id'], 'maisa_mirror_event_lead_idx')
             ->addIndex(['status'], 'maisa_mirror_event_status_idx')
-            ->addIndex(['channel'], 'maisa_mirror_event_channel_idx');
+            ->addIndex(['channel'], 'maisa_mirror_event_channel_idx')
+            ->addIndex(['sms_send_id'], 'maisa_mirror_event_sms_send_idx');
         $builder->addId();
 
         foreach ([
