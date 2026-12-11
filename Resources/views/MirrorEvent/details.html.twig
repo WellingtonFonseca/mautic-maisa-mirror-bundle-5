@@ -78,7 +78,7 @@
                     <tbody>
                     {% for step in steps %}
                         <tr>
-                            <td>{{ maisamirror_date(step.date) }}{% if step.datetime %}<div class="text-muted small" title="{{ 'mautic.maisamirror.events.datetime'|trans }}">{{ step.datetime }}</div>{% endif %}</td>
+                            <td>{{ maisamirror_date(step.date) }}</td>
                             <td>{{ include('@MauticMaisaMirror/MirrorEvent/_badges.html.twig', {'step': step, 'only': 'stage'}, with_context = false) }}</td>
                             <td>
                                 {{ include('@MauticMaisaMirror/MirrorEvent/_badges.html.twig', {'step': step, 'only': 'status'}, with_context = false) }}
