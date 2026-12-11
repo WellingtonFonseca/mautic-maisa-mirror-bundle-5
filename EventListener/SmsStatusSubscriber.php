@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MauticPlugin\MauticMaisaMirrorBundle\EventListener;
 
 use MauticPlugin\MauticMaisaMirrorBundle\Message\MirrorSmsMessage;
+use MauticPlugin\MauticMaisaMirrorBundle\Message\MirrorSubeventMessage;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\ContactSearchClient;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
@@ -12,7 +13,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * Listens to the Infobip plugin by the event name (a string, no Infobip class: the plugin stays optional). The Infobip send fires pending -> sent|failed
- * once, when Infobip answers; that one becomes one MirrorSmsMessage. Later statuses (callback, recover) are the S2 subevents, not handled here.
+ * once, when Infobip answers; that one becomes one MirrorSmsMessage. Later statuses (callback, recover) become one MirrorSubeventMessage (DELIVERED / UNDELIVERED / FAILED, message-id "sms:<send id>").
  * A send with no contact (number screen test) has no CRM contact: skipped. Never throws.
  */
 class SmsStatusSubscriber implements EventSubscriberInterface
@@ -34,7 +35,12 @@ class SmsStatusSubscriber implements EventSubscriberInterface
     public function onStatusChanged(object $event): void
     {
         try {
-            if ('send' !== $event->getSource() || 'pending' !== $event->getOldStatus() || !in_array($event->getNewStatus(), ['sent', 'failed'], true)) {
+            if ('send' !== $event->getSource()) {
+                $this->queueSubevent($event);
+
+                return;
+            }
+            if ('pending' !== $event->getOldStatus() || !in_array($event->getNewStatus(), ['sent', 'failed'], true)) {
                 return;
             }
             $leadId = $event->getContactId();
@@ -54,6 +60,30 @@ class SmsStatusSubscriber implements EventSubscriberInterface
             ));
         } catch (\Throwable $e) {
             $this->logger->error('MauticMaisaMirror: could not queue the SMS event', ['error' => $e->getMessage()]);
+        }
+    }
+
+    /** delivered -> DELIVERED; failed + undelivered|expired -> UNDELIVERED; failed + rejected -> FAILED; anything else: nothing. */
+    private function queueSubevent(object $event): void
+    {
+        $sendId = $event->getSendId();
+        if (!$sendId || !$this->client->isPublished()) {
+            return;
+        }
+        $status = null;
+        if ('delivered' === $event->getNewStatus()) {
+            $status = 'DELIVERED';
+        } elseif ('failed' === $event->getNewStatus()) {
+            $state  = (string) ($event->getSend()->getReport()['state'] ?? '');
+            $status = match ($state) {
+                'undelivered', 'expired' => 'UNDELIVERED',
+                'rejected' => 'FAILED',
+                default    => null,
+            };
+        }
+        if (null !== $status) {
+            // No event stored (send from before the activation): the retries run out and a failed row is recorded, no loop
+            $this->bus->dispatch(new MirrorSubeventMessage('sms:'.$sendId, $status, $event->getOccurredAt()->format('Y-m-d\TH:i:s.v\Z')));
         }
     }
 }

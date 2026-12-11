@@ -38,6 +38,12 @@ class MirrorSubeventSender
     /** STANDBY (see EMAIL_STATUS_MAP): order of the email stages; bounced and unsubscribed are terminal. */
     public const EMAIL_STATUS_RANK = ['sent' => 1, 'delivered' => 2, 'opened' => 3, 'clicked' => 4, 'bounced' => 5, 'unsubscribed' => 5];
 
+    /** SMS (Infobip) status => Mirror lastStatus, upper case (the sms event type). Subevents of a message-id "sms:<send id>". */
+    public const SMS_STATUS_MAP = ['DELIVERED' => 'DELIVERED', 'UNDELIVERED' => 'UNDELIVERED', 'FAILED' => 'FAILED'];
+
+    /** Order of the SMS stages: UNDELIVERED and FAILED are terminal. */
+    public const SMS_STATUS_RANK = ['DELIVERED' => 1, 'UNDELIVERED' => 2, 'FAILED' => 2];
+
     public function __construct(
         private EntityManagerInterface $em,
         private ContactSearchClient $client,
@@ -50,7 +56,8 @@ class MirrorSubeventSender
      */
     public function send(string $wamid, string $dialogStatus, ?string $datetime = null): void
     {
-        $mirrorStatus = self::STATUS_MAP[$dialogStatus] ?? null;
+        $isSms        = str_starts_with($wamid, 'sms:');
+        $mirrorStatus = $isSms ? (self::SMS_STATUS_MAP[$dialogStatus] ?? null) : (self::STATUS_MAP[$dialogStatus] ?? null);
         if (null === $mirrorStatus || '' === $wamid || !$this->client->isPublished()) {
             return;
         }
@@ -68,9 +75,9 @@ class MirrorSubeventSender
         // Out of order: a status ranked at or below one already sent for this message is not sent
         $maxSent = 0;
         foreach ($this->em->getRepository(MirrorSubevent::class)->findBy(['wamid' => mb_substr($wamid, 0, 255), 'status' => MirrorSubevent::STATUS_SENT]) as $done) {
-            $maxSent = max($maxSent, self::STATUS_RANK[$done->getMessageStatus()] ?? 0);
+            $maxSent = max($maxSent, ($isSms ? self::SMS_STATUS_RANK : self::STATUS_RANK)[$done->getMessageStatus()] ?? 0);
         }
-        if (self::STATUS_RANK[$mirrorStatus] <= $maxSent) {
+        if (($isSms ? self::SMS_STATUS_RANK : self::STATUS_RANK)[$mirrorStatus] <= $maxSent) {
             return;
         }
 
@@ -88,7 +95,7 @@ class MirrorSubeventSender
                 'message-id'       => $wamid,
                 'message-status'   => $mirrorStatus,
                 // Parent event type: without it the Mirror answers "Parent event not found"
-                'event'            => MirrorEventSender::CHANNEL_EMAIL === $event->getChannel() ? 'contact-email' : 'whatsapp',
+                'event'            => $isSms ? 'sms' : (MirrorEventSender::CHANNEL_EMAIL === $event->getChannel() ? 'contact-email' : 'whatsapp'),
             ];
             if (null !== $datetime) {
                 $body['datetime'] = $datetime; // absent = the Mirror uses "now": a late retry could overwrite a newer lastStatus
@@ -115,7 +122,7 @@ class MirrorSubeventSender
      */
     public function recordFailure(string $wamid, string $dialogStatus, string $reason, ?string $datetime = null): void
     {
-        $mirrorStatus = self::STATUS_MAP[$dialogStatus] ?? null;
+        $mirrorStatus = str_starts_with($wamid, 'sms:') ? (self::SMS_STATUS_MAP[$dialogStatus] ?? null) : (self::STATUS_MAP[$dialogStatus] ?? null);
         if (null !== $mirrorStatus && '' !== $wamid) {
             $this->store(['wamid' => mb_substr($wamid, 0, 255), 'message_status' => $mirrorStatus, 'status' => MirrorSubevent::STATUS_FAILED, 'reason' => mb_substr($reason, 0, 255), 'request_body' => null, 'response' => null, 'event_datetime' => $datetime]);
         }
