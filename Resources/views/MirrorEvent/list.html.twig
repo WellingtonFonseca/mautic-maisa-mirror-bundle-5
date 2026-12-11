@@ -116,7 +116,7 @@
                         <td>
                             {{ include('@MauticMaisaMirror/MirrorEvent/_badges.html.twig', {'step': step, 'only': 'status'}, with_context = false) }}
                         </td>
-                        <td>{% if 'email' == item.channel %}<span class="mp-badge badge-blue">{{ 'mautic.maisamirror.events.channeltype.email'|trans }}</span>{% elseif 'sms' == item.channel %}<span class="mp-badge badge-teal">{{ 'mautic.maisamirror.events.channeltype.sms'|trans }}</span>{% if item.phone %}<div class="small">{{ item.phone }}{% if item.message starts with '[TESTE] ' %} <span class="mp-badge badge-orange">{{ 'mautic.maisamirror.events.sms.test'|trans }}</span>{% endif %}</div>{% endif %}{% if item.message %}<div class="text-muted small" title="{{ item.message }}">{{ item.message|length > 60 ? item.message|slice(0, 60) ~ '…' : item.message }}</div>{% endif %}{% else %}<span class="mp-badge badge-green">{{ 'mautic.maisamirror.events.channeltype.dialoghsm'|trans }}</span>{% endif %}</td>
+                        <td>{% if 'email' == item.channel %}<span class="mp-badge badge-blue">{{ 'mautic.maisamirror.events.channeltype.email'|trans }}</span>{% elseif 'sms' == item.channel %}<span class="mp-badge badge-teal">{{ 'mautic.maisamirror.events.channeltype.sms'|trans }}</span>{% else %}<span class="mp-badge badge-green">{{ 'mautic.maisamirror.events.channeltype.dialoghsm'|trans }}</span>{% endif %}</td>
                         <td>{{ item.sourceChannel }}</td>
                         <td>
                             {% if item.leadId %}
