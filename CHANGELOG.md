@@ -7,6 +7,7 @@ Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD`
 <!-- v0.9.0 -->
 <!-- v0.9.1 -->
 <!-- v0.10.0 -->
+<!-- v0.10.1 -->
 - Os eventos e os status enviados ao Mirror agora levam a data e hora reais (UTC) do envio ou do status, e não mais a hora em que o Mirror recebe; assim um status atrasado (ex.: entregue depois de lido) não sobrescreve o mais novo
 - Os status de um evento agora também informam ao Mirror o tipo do evento pai (WhatsApp ou E-mail), exigido pela rota de subeventos
 - Em +A Mirror > Eventos > Detalhes, aparece a data/hora enviada ao Mirror, no evento e em cada status; eventos antigos mostram "-"
