@@ -14,6 +14,7 @@ Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD`
 - O envio ao Mirror acontece com alguns minutos de atraso e é refeito se falhar, para não perder nenhum email
 - Na lista +A Mirror > Eventos, os eventos de email mostram o endereço e o assunto; em Detalhes, o endereço aparece no lugar do telefone
 - Na lista +A Mirror > Eventos, novo filtro por canal (Todos, WhatsApp ou E-mail) e uma etiqueta em cada linha mostra o canal
+- Na lista +A Mirror > Eventos, a etiqueta do tipo (WhatsApp ou E-mail) agora fica em uma coluna própria "Canal", antes da coluna "Canal de origem", que mostra só o valor
 - Nos Detalhes de um evento de email, aparecem o assunto e o corpo do email como o contato recebeu, em uma prévia segura (sem scripts); corpos muito longos aparecem cortados em 5000 caracteres
 
 ## 2026-12-10
