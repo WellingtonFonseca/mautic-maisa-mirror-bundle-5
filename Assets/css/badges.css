@@ -196,5 +196,5 @@ iframe.maisamirror-mail {
 .maisamirror-history th, .maisamirror-history td { overflow-wrap: anywhere; word-break: normal; }
 .maisamirror-history .maisamirror-col-1 { width: 8.3333%; }
 .maisamirror-history .maisamirror-col-2 { width: 16.6667%; }
-.maisamirror-history .maisamirror-history .maisamirror-col-4 { width: 33.3333%; }
+.maisamirror-history .maisamirror-col-4 { width: 33.3333%; }
 .maisamirror-history pre.maisamirror-response { max-height: 240px; overflow: auto; }
