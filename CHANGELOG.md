@@ -12,6 +12,7 @@ Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD`
 <!-- v0.12.0 -->
 <!-- v0.13.0 -->
 <!-- v0.13.1 -->
+<!-- v0.14.0 -->
 - Cada SMS enviado pela Infobip a um contato agora vai ao Mirror como evento (canal SMS, com telefone e texto); envio recusado pela Infobip vira evento com falha
 - Mudanças de status do SMS na Infobip (entregue, não entregue, falha) agora vão ao Mirror como subeventos do evento do SMS; o status também aparece nos detalhes do evento
 - Os SMS de teste enviados a um contato também vão ao Mirror, marcados como teste; teste sem contato não é enviado
