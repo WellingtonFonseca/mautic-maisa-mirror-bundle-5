@@ -17,6 +17,6 @@ class MirrorSubeventMessageHandler
 
     public function __invoke(MirrorSubeventMessage $message): void
     {
-        $this->sender->send($message->wamid, $message->messageStatus, $message->datetime);
+        $this->sender->send($message->wamid, $message->messageStatus, $message->datetime ?? null);
     }
 }

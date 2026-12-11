@@ -113,11 +113,11 @@ class MirrorSubeventSender
     /**
      * The retries ran out (no event was ever stored for the message, or the Mirror event stayed pending): the failure is recorded, nothing was sent.
      */
-    public function recordFailure(string $wamid, string $dialogStatus, string $reason): void
+    public function recordFailure(string $wamid, string $dialogStatus, string $reason, ?string $datetime = null): void
     {
         $mirrorStatus = self::STATUS_MAP[$dialogStatus] ?? null;
         if (null !== $mirrorStatus && '' !== $wamid) {
-            $this->store(['wamid' => mb_substr($wamid, 0, 255), 'message_status' => $mirrorStatus, 'status' => MirrorSubevent::STATUS_FAILED, 'reason' => mb_substr($reason, 0, 255), 'request_body' => null, 'response' => null, 'event_datetime' => null]);
+            $this->store(['wamid' => mb_substr($wamid, 0, 255), 'message_status' => $mirrorStatus, 'status' => MirrorSubevent::STATUS_FAILED, 'reason' => mb_substr($reason, 0, 255), 'request_body' => null, 'response' => null, 'event_datetime' => $datetime]);
         }
     }
 

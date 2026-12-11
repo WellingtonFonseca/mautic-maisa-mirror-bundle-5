@@ -31,7 +31,7 @@ class SubeventFailureSubscriber implements EventSubscriberInterface
         }
 
         try {
-            $this->sender->recordFailure($message->wamid, $message->messageStatus, 'sem evento no Mirror para esta mensagem: '.$event->getThrowable()->getMessage());
+            $this->sender->recordFailure($message->wamid, $message->messageStatus, 'sem evento no Mirror para esta mensagem: '.$event->getThrowable()->getMessage(), $message->datetime ?? null);
         } catch (\Throwable) {
             // the failure is already in the messenger failure log
         }

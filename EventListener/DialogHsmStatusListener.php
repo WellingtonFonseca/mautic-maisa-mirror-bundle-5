@@ -57,13 +57,12 @@ class DialogHsmStatusListener
         }
     }
 
-    /** The time DialogHSM recorded for the status (set by the webhook processor before the flush); "now" only when it recorded none (sent, failed). */
+    /** The time DialogHSM recorded for the status (set by the webhook processor before the flush); "now" for sent and failed. */
     private function statusDate(object $log, string $status): \DateTimeInterface
     {
         $date = match ($status) {
             'delivered' => $log->getDateDelivered(),
             'read'      => $log->getDateRead(),
-            'sent'      => $log->getDateSent(),
             default     => null,
         };
 
