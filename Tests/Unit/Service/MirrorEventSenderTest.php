@@ -231,4 +231,38 @@ class MirrorEventSenderTest extends TestCase
 
         $this->assertSame('dialoghsm', $this->posts[1][1]['source-channel']);
     }
+
+    public function testSmsEventSendsSmsBlockWithContactEmailSourceChannelAndNoWhatsapp(): void
+    {
+        $s = $this->sender([
+            'contact_search_url'     => ['status' => 200, 'body' => '{"contacts":[{"id":9}]}'],
+            'contact_send_event_url' => ['status' => 200, 'body' => '{"eventId":"E","sortKey":"SK"}'],
+        ], lead: $this->lead());
+
+        $s->send(367, 'sms:77', 'Oi', MirrorEventSender::CHANNEL_SMS, null, null, ['phone' => '5511988887777', 'body' => 'Oi', 'lastStatus' => 'SENT', 'metadata' => new \stdClass()], 77);
+
+        $body = $this->posts[1][1];
+        $this->assertSame('mautic sms', $body['source-channel']);
+        $this->assertNull($body['whatsapp']);
+        $this->assertNull($body['email']);
+        $this->assertSame('5511988887777', $body['sms']['phone']);
+        $this->assertSame('SENT', $body['sms']['lastStatus']);
+        $this->assertSame('wfonseca@maisaedu.com.br', $body['sms']['email']);
+        $this->assertSame('sms', $this->inserts[0]['channel']);
+        $this->assertSame(77, $this->inserts[0]['sms_send_id']);
+        $this->assertSame('mautic sms', $this->inserts[0]['source_channel']);
+        $this->assertSame('sent', $this->updates[0]['status']);
+    }
+
+    public function testSmsContactNotFoundIsFailedRowKeepingSourceChannelAndSendId(): void
+    {
+        $s = $this->sender(['contact_search_url' => ['status' => 200, 'body' => '{"contacts":[]}']], lead: $this->lead());
+
+        $s->send(367, 'sms:78', 'Oi', MirrorEventSender::CHANNEL_SMS, null, null, ['phone' => '5511', 'body' => 'Oi', 'lastStatus' => 'SENT'], 78);
+
+        $this->assertSame('failed', $this->updates[0]['status']);
+        $this->assertSame(78, $this->inserts[0]['sms_send_id']);
+        $this->assertSame('mautic sms', $this->inserts[0]['source_channel']);
+        $this->assertCount(1, $this->posts);
+    }
 }
