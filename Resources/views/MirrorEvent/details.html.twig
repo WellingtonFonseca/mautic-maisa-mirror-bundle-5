@@ -35,7 +35,6 @@
                         <td>
                             {{ include('@MauticMaisaMirror/MirrorEvent/_badges.html.twig', {'step': current}, with_context = false) }}
                             {% if sms is not null and sms.test %}<span class="mp-badge badge-orange">{{ 'mautic.maisamirror.events.sms.test'|trans }}</span>{% endif %}
-                            {% if current.reason %}<div class="text-muted small">{{ current.reason }}</div>{% endif %}
                         </td>
                     </tr>
                     {% for row in rows %}
