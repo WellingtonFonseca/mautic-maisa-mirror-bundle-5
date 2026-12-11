@@ -33,6 +33,7 @@ grupo: Visão geral
 - Contato não encontrado no Mirror: o status fica Falhou com o motivo "contato não encontrado".
 - Cada mudança de status da mensagem (enviado, entregue, lido ou falhou) é enviada ao Contact Send Subevent como subevento. Respostas e cliques em botões não são enviados.
 - Sem evento enviado ao Mirror para a mensagem (ou com evento Falhou), o subevento não é enviado e fica Falhou com o motivo.
+- Todo email que um contato recebe do Mautic (campanha, segmento, envio direto ou API) também vira um evento no Mirror, com endereço, assunto e corpo do email. Só emails enviados depois de ativar o plugin; o envio tem alguns minutos de atraso. Na lista de Eventos, a coluna de canal mostra o endereço e o assunto.
 - Na lista de Eventos, use a ação Detalhes para ver o histórico de cada passo (envio do evento e cada status).
 
 ## 5. Créditos {#creditos}
