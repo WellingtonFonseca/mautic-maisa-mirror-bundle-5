@@ -163,6 +163,36 @@ class MirrorEventSenderTest extends TestCase
         $this->assertSame([], $this->posts);
     }
 
+    public function testEmailEventSendsEmailBlockWithEmailSourceChannelAndNoWhatsapp(): void
+    {
+        $block = ['email' => 'a@b.com', 'subject' => 'Hi', 'body' => '<p>x</p>', 'lastStatus' => 'SENT'];
+        $s = $this->sender([
+            'contact_search_url'     => ['status' => 200, 'body' => '{"contacts":[{"id":77}]}'],
+            'contact_send_event_url' => ['status' => 200, 'body' => '{"eventId":"E","sortKey":"S"}'],
+        ], lead: $this->lead());
+
+        $s->send(367, 'email:HASH1', 'Hi', MirrorEventSender::CHANNEL_EMAIL, $block);
+
+        $this->assertSame('mautic email', $this->posts[1][1]['source-channel']);
+        $this->assertSame('email:HASH1', $this->posts[1][1]['message-id']);
+        $this->assertSame($block, $this->posts[1][1]['email']);
+        $this->assertNull($this->posts[1][1]['whatsapp']);
+        $this->assertSame('email', $this->inserts[0]['channel']);
+        $this->assertSame('a@b.com', $this->inserts[0]['email']);
+        $this->assertSame('sent', $this->updates[0]['status']);
+    }
+
+    public function testEmailEventContactNotFoundIsStoredAsFailedProof(): void
+    {
+        $s = $this->sender(['contact_search_url' => ['status' => 200, 'body' => '{"contacts":[]}']], lead: $this->lead());
+
+        $s->send(367, 'email:H2', 'Hi', MirrorEventSender::CHANNEL_EMAIL, ['email' => 'a@b.com']);
+
+        $this->assertSame('failed', $this->updates[0]['status']);
+        $this->assertSame('a@b.com', $this->inserts[0]['email']);
+        $this->assertCount(1, $this->posts);
+    }
+
     public function testEmptyPrefixLeavesOnlyPluginNameAsSourceChannel(): void
     {
         $s = $this->sender([
