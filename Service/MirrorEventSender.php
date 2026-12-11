@@ -47,6 +47,7 @@ class MirrorEventSender
             $event->setEmail(isset($email['email']) ? (string) $email['email'] : null);
         }
         $event->setSmsSendId($smsSendId);
+        $event->setSourceChannel($this->sourceChannel($channel)); // known from the start: every step and every failed row shows it, even when nothing reaches the CRM
         if (!$this->claim($event)) {
             return;
         }
@@ -59,6 +60,17 @@ class MirrorEventSender
         }
 
         $this->update($event);
+    }
+
+    private function sourceChannel(string $channel): string
+    {
+        try {
+            $prefix = trim((string) ($this->client->keys()['source_channel_prefix'] ?? ''));
+        } catch (\Throwable) {
+            $prefix = '';
+        }
+
+        return trim($prefix.' '.$channel);
     }
 
     /**
@@ -74,6 +86,7 @@ class MirrorEventSender
                 'lead_id'    => $event->getLeadId(),
                 'message'    => $event->getMessage(),
                 'channel'    => mb_substr($event->getChannel(), 0, 32),
+                'source_channel' => null === $event->getSourceChannel() ? null : mb_substr($event->getSourceChannel(), 0, 255),
                 'sms_send_id' => $event->getSmsSendId(),
                 'email'      => null === $event->getEmail() ? null : mb_substr($event->getEmail(), 0, 255),
                 'event_datetime' => $event->getEventDatetime(),
@@ -162,9 +175,7 @@ class MirrorEventSender
         }
         $event->setMirrorContactId((int) $id);
 
-        $prefix = trim((string) ($this->client->keys()['source_channel_prefix'] ?? ''));
-        $source = trim($prefix.' '.$channel);
-        $event->setSourceChannel($source);
+        $source = (string) $event->getSourceChannel();
 
         if (null !== $smsBlock) {
             $smsBlock['email'] = $lead->getEmail() ?: null;
