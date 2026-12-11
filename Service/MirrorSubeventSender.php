@@ -23,6 +23,21 @@ class MirrorSubeventSender
     /** Order of the stages: a status is not sent after a later one of the same message (webhooks can arrive out of order). */
     public const STATUS_RANK = ['sent' => 1, 'delivered' => 2, 'read' => 3, 'failed' => 4];
 
+    /**
+     * STANDBY, NOT USED: subevents of the "email" channel are paused (decision 2026-12-11). Nothing sends them: no listener queues a MirrorSubeventMessage
+     * for an email, and send() only maps STATUS_MAP above (WhatsApp). The map is kept for when the Mirror accepts them.
+     *
+     * Tested on 2026-12-11 against the real subevent route, with the event of a Mautic email (message-id "email:<hash>", contact 367):
+     *  - sent / delivered / read / opened: the status maps, but the Mirror answers HTTP 400 "Parent event not found" (also 2 min after the event, also with "channel": "email").
+     *  - Before the n8n fix: opened / click / bounce / unsubscribe / processed were "não mapeado"; after it, HTTP 400 "Parent event not found" too.
+     * Probably transactional emails (sent one by one, like ours) have no subevents in the Mirror, only campaign emails do. Ask the Mirror before enabling.
+     * The n8n route reads "email:" in the message-id as channel email and maps these lower-case names to its types.
+     */
+    public const EMAIL_STATUS_MAP = ['sent' => 'sent', 'delivered' => 'delivered', 'opened' => 'opened', 'clicked' => 'clicked', 'bounced' => 'bounced', 'unsubscribed' => 'unsubscribed'];
+
+    /** STANDBY (see EMAIL_STATUS_MAP): order of the email stages; bounced and unsubscribed are terminal. */
+    public const EMAIL_STATUS_RANK = ['sent' => 1, 'delivered' => 2, 'opened' => 3, 'clicked' => 4, 'bounced' => 5, 'unsubscribed' => 5];
+
     public function __construct(
         private EntityManagerInterface $em,
         private ContactSearchClient $client,
