@@ -11,6 +11,7 @@ use Mautic\LeadBundle\Entity\Lead;
 use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorEvent;
 use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorEventRepository;
 use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorSubevent;
+use MauticPlugin\MauticMaisaMirrorBundle\Service\EmailMessageRenderer;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\MirrorEventSender;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\MirrorSubeventSender;
 use MauticPlugin\MauticMaisaMirrorBundle\Resolver\LocaleConventions;
@@ -128,7 +129,7 @@ class MirrorEventController extends CommonController
     /**
      * Subject and body of an email event as sent to the Mirror (the "email" block of the stored request), null for other channels.
      *
-     * @return array{subject: string, body: string}|null
+     * @return array{subject: string, body: string, truncated: bool}|null
      */
     private static function emailSent(MirrorEvent $event): ?array
     {
@@ -138,7 +139,13 @@ class MirrorEventController extends CommonController
         $data = json_decode((string) $event->getRequestBody(), true);
         $mail = is_array($data) && is_array($data['email'] ?? null) ? $data['email'] : [];
 
-        return ['subject' => (string) ($mail['subject'] ?? ''), 'body' => (string) ($mail['body'] ?? '')];
+        $body = (string) ($mail['body'] ?? '');
+
+        return [
+            'subject'   => (string) ($mail['subject'] ?? '') ?: (string) $event->getMessage(),
+            'body'      => $body,
+            'truncated' => mb_strlen($body) >= EmailMessageRenderer::BODY_MAX,
+        ];
     }
 
     /** The Mirror's answer as stored, pretty-printed when it is JSON, so the <pre> of the history reads well. */

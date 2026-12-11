@@ -48,7 +48,7 @@
                         </tr>
                         <tr>
                             <td width="20%"><span class="fw-b textTitle">{{ 'mautic.maisamirror.events.body'|trans }}</span></td>
-                            <td>{% if mail.body %}<iframe sandbox="" referrerpolicy="no-referrer" class="maisamirror-mail" srcdoc="{{ mail.body|e('html_attr') }}"></iframe>{% else %}-{% endif %}</td>
+                            <td>{% if mail.body %}<iframe sandbox="" referrerpolicy="no-referrer" class="maisamirror-mail" srcdoc="{{ ('<base target="_blank">' ~ mail.body)|e('html_attr') }}"></iframe>{% if mail.truncated %}<div class="text-muted small">{{ 'mautic.maisamirror.events.body.truncated'|trans }}</div>{% endif %}{% else %}-{% endif %}</td>
                         </tr>
                     {% endif %}
                     </tbody>
