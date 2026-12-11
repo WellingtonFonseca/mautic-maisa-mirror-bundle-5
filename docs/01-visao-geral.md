@@ -1,6 +1,6 @@
 ---
 id: visao-geral
-titulo: Maisa Mirror
+titulo: +A Mirror
 grupo: Visão geral
 ---
 
@@ -13,11 +13,11 @@ grupo: Visão geral
 
 - Copie a pasta para `plugins/MauticMaisaMirrorBundle`.
 - Rode `php bin/console mautic:plugins:reload`.
-- Abra Configurações > Plugins e confirme que Maisa Mirror aparece na lista.
+- Abra Configurações > Plugins e confirme que +A Mirror aparece na lista.
 
 ## 3. Configuração {#configuracao}
 
-- Abra Configurações > Plugins > Maisa Mirror. Na aba de autenticação há seis campos, todos opcionais.
+- Abra Configurações > Plugins > +A Mirror. Na aba de autenticação há seis campos, todos opcionais.
 - Header Name: nome do header que leva a autenticação.
 - Header Auth: valor do header. É um campo de senha; o olho mostra ou oculta o valor.
 - Contact Search, Contact Send Event e Contact Send Subevent: URLs completas dos endpoints.

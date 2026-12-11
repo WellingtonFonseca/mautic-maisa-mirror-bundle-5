@@ -1,5 +1,5 @@
-titulo: Maisa Mirror: guia do plugin
-marca: Maisa Mirror
+titulo: +A Mirror: guia do plugin
+marca: +A Mirror
 submarca: Plugin do Mautic · pt-BR
 subtitulo: https://github.com/WellingtonFonseca/mautic-maisa-mirror-bundle-5
 rodape: Fonte: plugin mautic-maisa-mirror-bundle-5 (Config/config.php). O ícone é de wishforge.games (SVG Repo, CC BY).
