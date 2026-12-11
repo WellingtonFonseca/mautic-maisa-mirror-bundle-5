@@ -194,7 +194,8 @@ class MirrorEventController extends CommonController
         $steps[] = ['date' => $event->getDateAdded(), 'stage' => 'search', 'status' => MirrorEvent::STATUS_SENT, 'reason' => null, 'request' => self::prettyJson($event->getSearchRequest()), 'response' => self::prettyJson($event->getSearchResponse()), 'datetime' => null];
         $steps[] = ['date' => $event->getDateAdded(), 'stage' => 'registered', 'status' => $event->getStatus(), 'reason' => $event->getReason(), 'request' => self::prettyJson($event->getRequestBody()), 'response' => self::prettyJson($event->getResponse()), 'datetime' => $event->getEventDatetime()];
         // By stage rank, not by id: webhooks can arrive out of order (the sort is stable)
-        usort($subevents, static fn (MirrorSubevent $a, MirrorSubevent $b): int => (MirrorSubeventSender::STATUS_RANK[$a->getMessageStatus()] ?? 0) <=> (MirrorSubeventSender::STATUS_RANK[$b->getMessageStatus()] ?? 0));
+        $rank = str_starts_with($event->getWamid(), 'sms:') ? MirrorSubeventSender::SMS_STATUS_RANK : MirrorSubeventSender::STATUS_RANK;
+        usort($subevents, static fn (MirrorSubevent $a, MirrorSubevent $b): int => ($rank[$a->getMessageStatus()] ?? 0) <=> ($rank[$b->getMessageStatus()] ?? 0));
         foreach ($subevents as $sub) {
             $steps[] = ['date' => $sub->getDateAdded(), 'stage' => $sub->getMessageStatus(), 'status' => $sub->getStatus(), 'reason' => $sub->getReason(), 'request' => self::prettyJson($sub->getRequestBody()), 'response' => self::prettyJson($sub->getResponse()), 'datetime' => $sub->getEventDatetime()];
         }

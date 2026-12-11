@@ -7,6 +7,7 @@ namespace MauticPlugin\MauticMaisaMirrorBundle\EventListener;
 use MauticPlugin\MauticMaisaMirrorBundle\Message\MirrorSmsMessage;
 use MauticPlugin\MauticMaisaMirrorBundle\Message\MirrorSubeventMessage;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\ContactSearchClient;
+use MauticPlugin\MauticMaisaMirrorBundle\Service\MirrorEventSender;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -67,7 +68,8 @@ class SmsStatusSubscriber implements EventSubscriberInterface
     private function queueSubevent(object $event): void
     {
         $sendId = $event->getSendId();
-        if (!$sendId || !$this->client->isPublished()) {
+        // No contact: no parent event was ever stored, the subevent would only retry and end as a failed row
+        if (!$sendId || !$event->getContactId() || !$this->client->isPublished()) {
             return;
         }
         $status = null;
@@ -83,7 +85,7 @@ class SmsStatusSubscriber implements EventSubscriberInterface
         }
         if (null !== $status) {
             // No event stored (send from before the activation): the retries run out and a failed row is recorded, no loop
-            $this->bus->dispatch(new MirrorSubeventMessage('sms:'.$sendId, $status, $event->getOccurredAt()->format('Y-m-d\TH:i:s.v\Z')));
+            $this->bus->dispatch(new MirrorSubeventMessage('sms:'.$sendId, $status, (string) MirrorEventSender::isoUtc($event->getOccurredAt())));
         }
     }
 }
