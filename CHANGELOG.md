@@ -14,6 +14,7 @@ Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD`
 - Mudanças de status do SMS na Infobip (entregue, não entregue, falha) agora vão ao Mirror como subeventos do evento do SMS; o status também aparece nos detalhes do evento
 - Os SMS de teste enviados a um contato também vão ao Mirror, marcados como teste; teste sem contato não é enviado
 - A lista de eventos mostra o canal SMS e o motivo do erro agora aparece nos detalhes do evento
+- Nos detalhes de um evento de SMS agora aparecem o telefone, o texto, o ID da mensagem na Infobip e a etiqueta TESTE quando foi um envio de teste
 - Os eventos e os status enviados ao Mirror agora levam a data e hora reais (UTC) do envio ou do status, e não mais a hora em que o Mirror recebe; assim um status atrasado (ex.: entregue depois de lido) não sobrescreve o mais novo
 - Os status de um evento agora também informam ao Mirror o tipo do evento pai (WhatsApp ou E-mail), exigido pela rota de subeventos
 - Em +A Mirror > Eventos > Detalhes, aparece a data/hora enviada ao Mirror, no evento e em cada status; eventos antigos mostram "-"
