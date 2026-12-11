@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace MauticPlugin\MauticMaisaMirrorBundle\Tests\Unit\Controller;
 
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\QueryBuilder;
 use MauticPlugin\MauticMaisaMirrorBundle\Controller\MirrorEventController;
 use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorEvent;
 use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorEventRepository;
+use MauticPlugin\MauticMaisaMirrorBundle\MessageHandler\MirrorSmsMessageHandler;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\EmailMessageRenderer;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\MirrorEventSender;
 use PHPUnit\Framework\Attributes\Group;
@@ -72,5 +74,45 @@ class MirrorEventControllerTest extends TestCase
 
         $without = $f->invoke($repo, []);
         $this->assertNull($without->getDQLPart('where'));
+    }
+
+    private function sms(string $channel, ?int $sendId, ?string $message, mixed $dbResult, bool $dbThrows = false): ?array
+    {
+        $conn = $this->createMock(Connection::class);
+        if ($dbThrows) {
+            $conn->method('fetchOne')->willThrowException(new \RuntimeException('no table'));
+        } else {
+            $conn->method('fetchOne')->willReturn($dbResult);
+        }
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->method('getConnection')->willReturn($conn);
+        $event = (new MirrorEvent())->setChannel($channel)->setSmsSendId($sendId)->setMessage($message);
+        $m     = new \ReflectionMethod(MirrorEventController::class, 'smsSent');
+
+        return $m->invoke((new \ReflectionClass(MirrorEventController::class))->newInstanceWithoutConstructor(), $em, $event);
+    }
+
+    public function testNonSmsEventHasNoSmsDetails(): void
+    {
+        $this->assertNull($this->sms(MirrorEventSender::CHANNEL_EMAIL, 5, 'x', 'ID'));
+        $this->assertNull($this->sms(MirrorEventSender::CHANNEL_DIALOGHSM, 5, 'x', 'ID'));
+    }
+
+    public function testSmsEventShowsInfobipMessageId(): void
+    {
+        $this->assertSame(['messageId' => 'MSG-1', 'test' => false], $this->sms(MirrorEventSender::CHANNEL_SMS, 5, 'hello', 'MSG-1'));
+    }
+
+    public function testSmsTestSendIsMarkedByPrefixOnly(): void
+    {
+        $this->assertTrue($this->sms(MirrorEventSender::CHANNEL_SMS, 5, MirrorSmsMessageHandler::TEST_PREFIX.'hello', 'M')['test']);
+        $this->assertFalse($this->sms(MirrorEventSender::CHANNEL_SMS, 5, 'hello [TESTE] ', 'M')['test']);
+    }
+
+    public function testSmsWithoutSendRowOrInfobipPluginDoesNotCrash(): void
+    {
+        $this->assertSame(['messageId' => null, 'test' => false], $this->sms(MirrorEventSender::CHANNEL_SMS, null, 'x', 'IGNORED'));
+        $this->assertSame(['messageId' => null, 'test' => false], $this->sms(MirrorEventSender::CHANNEL_SMS, 5, 'x', false));
+        $this->assertSame(['messageId' => null, 'test' => false], $this->sms(MirrorEventSender::CHANNEL_SMS, 5, 'x', null, true));
     }
 }
