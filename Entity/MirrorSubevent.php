@@ -23,6 +23,7 @@ class MirrorSubevent
     private ?string $reason = null;
     private ?string $requestBody = null;
     private ?string $response = null;
+    private ?string $eventDatetime = null;
     private \DateTimeInterface $dateAdded;
 
     public function __construct()
@@ -43,6 +44,7 @@ class MirrorSubevent
         $builder->createField('reason', Types::STRING)->columnName('reason')->length(255)->nullable()->build();
         $builder->createField('requestBody', Types::TEXT)->columnName('request_body')->nullable()->build();
         $builder->createField('response', Types::TEXT)->columnName('response')->nullable()->build();
+        $builder->createField('eventDatetime', Types::STRING)->columnName('event_datetime')->length(32)->nullable()->build();
         $builder->addDateAdded();
     }
 
@@ -79,6 +81,12 @@ class MirrorSubevent
     public function getResponse(): ?string
     {
         return $this->response;
+    }
+
+    /** The "datetime" sent to the Mirror (UTC ISO 8601, ms): the real time of this status. */
+    public function getEventDatetime(): ?string
+    {
+        return $this->eventDatetime;
     }
 
     public function getDateAdded(): \DateTimeInterface

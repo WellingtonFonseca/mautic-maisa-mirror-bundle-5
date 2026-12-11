@@ -48,7 +48,7 @@ class MirrorSubeventSender
     /**
      * @throws \RuntimeException while the event of the message is missing or pending: the messenger retries the message
      */
-    public function send(string $wamid, string $dialogStatus): void
+    public function send(string $wamid, string $dialogStatus, ?string $datetime = null): void
     {
         $mirrorStatus = self::STATUS_MAP[$dialogStatus] ?? null;
         if (null === $mirrorStatus || '' === $wamid || !$this->client->isPublished()) {
@@ -74,7 +74,7 @@ class MirrorSubeventSender
             return;
         }
 
-        $row = ['wamid' => mb_substr($wamid, 0, 255), 'message_status' => $mirrorStatus, 'status' => MirrorSubevent::STATUS_FAILED, 'reason' => null, 'request_body' => null, 'response' => null];
+        $row = ['wamid' => mb_substr($wamid, 0, 255), 'message_status' => $mirrorStatus, 'status' => MirrorSubevent::STATUS_FAILED, 'reason' => null, 'request_body' => null, 'response' => null, 'event_datetime' => $datetime];
         if (MirrorEvent::STATUS_SENT !== $event->getStatus() || null === $event->getSortKey() || null === $event->getMirrorContactId()) {
             $row['reason'] = 'o evento falhou ou está incompleto';
         } else {
@@ -87,7 +87,12 @@ class MirrorSubeventSender
                 'source-channel'   => $event->getSourceChannel(),
                 'message-id'       => $wamid,
                 'message-status'   => $mirrorStatus,
+                // Parent event type: without it the Mirror answers "Parent event not found"
+                'event'            => MirrorEventSender::CHANNEL_EMAIL === $event->getChannel() ? 'contact-email' : 'whatsapp',
             ];
+            if (null !== $datetime) {
+                $body['datetime'] = $datetime; // absent = the Mirror uses "now": a late retry could overwrite a newer lastStatus
+            }
             $row['request_body'] = json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             try {
                 $send            = $this->client->postToSetting('contact_send_subevent_url', $body, 'Contact Send Subevent');
@@ -112,7 +117,7 @@ class MirrorSubeventSender
     {
         $mirrorStatus = self::STATUS_MAP[$dialogStatus] ?? null;
         if (null !== $mirrorStatus && '' !== $wamid) {
-            $this->store(['wamid' => mb_substr($wamid, 0, 255), 'message_status' => $mirrorStatus, 'status' => MirrorSubevent::STATUS_FAILED, 'reason' => mb_substr($reason, 0, 255), 'request_body' => null, 'response' => null]);
+            $this->store(['wamid' => mb_substr($wamid, 0, 255), 'message_status' => $mirrorStatus, 'status' => MirrorSubevent::STATUS_FAILED, 'reason' => mb_substr($reason, 0, 255), 'request_body' => null, 'response' => null, 'event_datetime' => null]);
         }
     }
 

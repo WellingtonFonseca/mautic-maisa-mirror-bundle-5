@@ -32,6 +32,7 @@ class MirrorEvent
     private ?string $reason = null;
     private ?string $eventId = null;
     private ?string $sortKey = null;
+    private ?string $eventDatetime = null;
     private ?string $requestBody = null;
     private ?string $response = null;
     private ?string $searchRequest = null;
@@ -63,6 +64,7 @@ class MirrorEvent
             ['reason', Types::STRING, 'reason', 255, true],
             ['eventId', Types::STRING, 'event_id', 64, true],
             ['sortKey', Types::STRING, 'sort_key', 64, true],
+            ['eventDatetime', Types::STRING, 'event_datetime', 32, true],
             ['channel', Types::STRING, 'channel', 32, false],
             ['email', Types::STRING, 'email', 255, true],
         ] as [$field, $type, $column, $length, $nullable]) {
@@ -238,6 +240,19 @@ class MirrorEvent
     public function setEventId(?string $eventId): self
     {
         $this->eventId = $eventId;
+
+        return $this;
+    }
+
+    /** The "datetime" sent to the Mirror (UTC ISO 8601, ms): the real send time, which becomes the event sortKey there. */
+    public function getEventDatetime(): ?string
+    {
+        return $this->eventDatetime;
+    }
+
+    public function setEventDatetime(?string $eventDatetime): self
+    {
+        $this->eventDatetime = $eventDatetime;
 
         return $this;
     }

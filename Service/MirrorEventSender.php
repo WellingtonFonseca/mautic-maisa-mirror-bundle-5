@@ -29,9 +29,10 @@ class MirrorEventSender
     }
 
     /**
-     * @param array<string, mixed>|null $email the "email" block of the body (channel email); null = a WhatsApp message
+     * @param array<string, mixed>|null $email  the "email" block of the body (channel email); null = a WhatsApp message
+     * @param \DateTimeInterface|null   $sentAt the real send time (HSM: date_sent of the log; email: date_sent of the stat); null = the Mirror uses "now"
      */
-    public function send(int $leadId, string $wamid, string $message, string $channel = self::CHANNEL_DIALOGHSM, ?array $email = null): void
+    public function send(int $leadId, string $wamid, string $message, string $channel = self::CHANNEL_DIALOGHSM, ?array $email = null, ?\DateTimeInterface $sentAt = null): void
     {
         if (!$this->client->isPublished() || '' === $wamid) {
             return;
@@ -39,6 +40,7 @@ class MirrorEventSender
 
         // Claim the wamid first: the UNIQUE index lets only one worker through, so the CRM is called once per message
         $event = (new MirrorEvent())->setWamid($wamid)->setLeadId($leadId)->setMessage($message)->setChannel($channel)->setStatus(MirrorEvent::STATUS_PENDING);
+        $event->setEventDatetime(self::isoUtc($sentAt));
         if (null !== $email) {
             $event->setEmail(isset($email['email']) ? (string) $email['email'] : null);
         }
@@ -70,6 +72,7 @@ class MirrorEventSender
                 'message'    => $event->getMessage(),
                 'channel'    => mb_substr($event->getChannel(), 0, 32),
                 'email'      => null === $event->getEmail() ? null : mb_substr($event->getEmail(), 0, 255),
+                'event_datetime' => $event->getEventDatetime(),
                 'status'     => MirrorEvent::STATUS_PENDING,
                 'date_added' => $event->getDateAdded()->format('Y-m-d H:i:s'),
             ]);
@@ -109,6 +112,12 @@ class MirrorEventSender
         } catch (\Throwable $e) {
             $this->logger->error('MauticMaisaMirror: could not store the event', ['wamid' => $event->getWamid(), 'error' => $e->getMessage()]);
         }
+    }
+
+    /** UTC ISO 8601 with milliseconds, the format the Mirror takes ("2026-12-11T14:03:22.123Z"). */
+    public static function isoUtc(?\DateTimeInterface $date): ?string
+    {
+        return null === $date ? null : \DateTimeImmutable::createFromInterface($date)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s.v\Z');
     }
 
     private function table(): string
@@ -159,6 +168,9 @@ class MirrorEventSender
             'email'          => $emailBlock,
             'sms'            => null,
         ];
+        if (null !== $event->getEventDatetime()) {
+            $body['datetime'] = $event->getEventDatetime(); // absent = the Mirror uses "now"
+        }
         $event->setRequestBody(json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 
         $send = $this->client->postToSetting('contact_send_event_url', $body, 'Contact Send Event');

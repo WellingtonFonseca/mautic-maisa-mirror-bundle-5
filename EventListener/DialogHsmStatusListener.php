@@ -9,6 +9,7 @@ use Doctrine\ORM\Event\PreFlushEventArgs;
 use Doctrine\ORM\Event\PreUpdateEventArgs;
 use MauticPlugin\MauticMaisaMirrorBundle\Message\MirrorSubeventMessage;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\ContactSearchClient;
+use MauticPlugin\MauticMaisaMirrorBundle\Service\MirrorEventSender;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\MirrorSubeventSender;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -21,7 +22,7 @@ class DialogHsmStatusListener
 {
     private const LOG = 'MauticPlugin\\DialogHSMBundle\\Entity\\MessageLog';
 
-    /** @var list<array{string, string}> */
+    /** @var list<array{string, string, string}> wamid, status, datetime */
     private array $pending = [];
 
     public function __construct(
@@ -52,8 +53,21 @@ class DialogHsmStatusListener
         $status = (string) $args->getNewValue('status');
         $wamid  = (string) $log->getWamid();
         if ('' !== $wamid && isset(MirrorSubeventSender::STATUS_MAP[$status])) {
-            $this->pending[] = [$wamid, $status];
+            $this->pending[] = [$wamid, $status, MirrorEventSender::isoUtc($this->statusDate($log, $status))];
         }
+    }
+
+    /** The time DialogHSM recorded for the status (set by the webhook processor before the flush); "now" only when it recorded none (sent, failed). */
+    private function statusDate(object $log, string $status): \DateTimeInterface
+    {
+        $date = match ($status) {
+            'delivered' => $log->getDateDelivered(),
+            'read'      => $log->getDateRead(),
+            'sent'      => $log->getDateSent(),
+            default     => null,
+        };
+
+        return $date ?? new \DateTimeImmutable();
     }
 
     public function postFlush(PostFlushEventArgs $args): void
@@ -65,9 +79,9 @@ class DialogHsmStatusListener
             return;
         }
 
-        foreach ($pending as [$wamid, $status]) {
+        foreach ($pending as [$wamid, $status, $datetime]) {
             try {
-                $this->bus->dispatch(new MirrorSubeventMessage($wamid, $status));
+                $this->bus->dispatch(new MirrorSubeventMessage($wamid, $status, $datetime));
             } catch (\Throwable $e) {
                 $this->logger->error('MauticMaisaMirror: could not queue the subevent', ['wamid' => $wamid, 'error' => $e->getMessage()]);
             }

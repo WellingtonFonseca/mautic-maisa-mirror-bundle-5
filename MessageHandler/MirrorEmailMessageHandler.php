@@ -33,6 +33,6 @@ class MirrorEmailMessageHandler
         }
 
         $block = $this->renderer->render($stat);
-        $this->sender->send((int) $stat->getLead()->getId(), 'email:'.$stat->getTrackingHash(), (string) $block['subject'], MirrorEventSender::CHANNEL_EMAIL, $block);
+        $this->sender->send((int) $stat->getLead()->getId(), 'email:'.$stat->getTrackingHash(), (string) $block['subject'], MirrorEventSender::CHANNEL_EMAIL, $block, $stat->getDateSent());
     }
 }

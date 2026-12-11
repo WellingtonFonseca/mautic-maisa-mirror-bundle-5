@@ -13,6 +13,7 @@
     {label: 'mautic.maisamirror.events.channel'|trans, value: event.sourceChannel ?: '-'},
     {label: 'mautic.maisamirror.events.wamid'|trans, value: event.wamid},
     {label: 'mautic.maisamirror.events.sortkey'|trans, value: event.sortKey ?: '-'},
+    {label: 'mautic.maisamirror.events.datetime'|trans, value: event.eventDatetime ?: '-'},
     {label: 'mautic.maisamirror.events.message'|trans, value: event.message ?: '-'},
 ] %}
 <div class="maisamirror-details">
@@ -70,7 +71,7 @@
                     <tbody>
                     {% for step in steps %}
                         <tr>
-                            <td>{{ maisamirror_date(step.date) }}</td>
+                            <td>{{ maisamirror_date(step.date) }}{% if step.datetime %}<div class="text-muted small" title="{{ 'mautic.maisamirror.events.datetime'|trans }}">{{ step.datetime }}</div>{% endif %}</td>
                             <td>{{ include('@MauticMaisaMirror/MirrorEvent/_badges.html.twig', {'step': step, 'only': 'stage'}, with_context = false) }}</td>
                             <td>
                                 {{ include('@MauticMaisaMirror/MirrorEvent/_badges.html.twig', {'step': step, 'only': 'status'}, with_context = false) }}

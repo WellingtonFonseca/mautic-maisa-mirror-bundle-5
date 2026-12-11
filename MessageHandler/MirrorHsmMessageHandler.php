@@ -44,6 +44,6 @@ class MirrorHsmMessageHandler
         }
 
         $text = $this->renderer->render($message->apiKey, $message->baseUrl, $message->templateName, $message->payloadData);
-        $this->sender->send($message->leadId, (string) $log->getWamid(), $text);
+        $this->sender->send($message->leadId, (string) $log->getWamid(), $text, MirrorEventSender::CHANNEL_DIALOGHSM, null, $log->getDateSent());
     }
 }

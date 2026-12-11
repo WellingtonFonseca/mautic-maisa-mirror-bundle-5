@@ -12,6 +12,8 @@ final class MirrorSubeventMessage
     public function __construct(
         public readonly string $wamid,
         public readonly string $messageStatus,
+        /** UTC ISO 8601 (ms) time of the status, taken when the webhook changed the log row; null = unknown */
+        public readonly ?string $datetime = null,
     ) {
     }
 }
