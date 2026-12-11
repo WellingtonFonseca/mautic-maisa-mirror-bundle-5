@@ -181,3 +181,11 @@ pre.maisamirror-response {
     border-color: var(--border-subtle-01);
     color: var(--text-primary);
 }
+
+/* Preview of the email as sent (sandboxed iframe, no scripts). */
+iframe.maisamirror-mail {
+    width: 100%;
+    height: 420px;
+    border: 1px solid #ddd;
+    background: #fff;
+}

@@ -26,6 +26,17 @@
                         </select>
                     </div>
                 </div>
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label class="control-label" for="event-filter-channel">{{ 'mautic.maisamirror.events.channeltype'|trans }}</label>
+                        <select id="event-filter-channel" name="channel" class="form-control">
+                            <option value="">{{ 'mautic.maisamirror.events.filter.all'|trans }}</option>
+                            {% for channel in channels %}
+                                <option value="{{ channel }}"{{ filters.channel is defined and filters.channel == channel ? ' selected' : '' }}>{{ ('mautic.maisamirror.events.channeltype.' ~ channel)|trans }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
                 <div class="col-md-2">
                     <div class="form-group">
                         <label class="control-label" for="event-filter-from">{{ 'mautic.maisamirror.events.filter.from'|trans }}</label>
@@ -107,6 +118,7 @@
                             {% if step.reason %}<div class="text-muted small">{{ step.reason }}</div>{% endif %}
                         </td>
                         <td>
+                            {% if 'email' == item.channel %}<span class="mp-badge badge-blue">{{ 'mautic.maisamirror.events.channeltype.email'|trans }}</span>{% else %}<span class="mp-badge badge-green">{{ 'mautic.maisamirror.events.channeltype.dialoghsm'|trans }}</span>{% endif %}
                             {{ item.sourceChannel }}
                             {% if 'email' == item.channel %}<div class="text-muted small">{{ item.email }}{% if item.message %} · {{ item.message }}{% endif %}</div>{% endif %}
                         </td>

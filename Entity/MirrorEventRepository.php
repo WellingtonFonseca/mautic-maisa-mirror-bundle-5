@@ -20,7 +20,7 @@ class MirrorEventRepository extends EntityRepository
     /**
      * Newest first (the list cannot be sorted).
      *
-     * @param array{status?: string, from?: \DateTimeInterface, to?: \DateTimeInterface} $filters
+     * @param array{status?: string, channel?: string, from?: \DateTimeInterface, to?: \DateTimeInterface} $filters
      *
      * @return list<MirrorEvent>
      */
@@ -30,7 +30,7 @@ class MirrorEventRepository extends EntityRepository
     }
 
     /**
-     * @param array{status?: string, from?: \DateTimeInterface, to?: \DateTimeInterface} $filters
+     * @param array{status?: string, channel?: string, from?: \DateTimeInterface, to?: \DateTimeInterface} $filters
      */
     public function countFiltered(array $filters): int
     {
@@ -38,13 +38,16 @@ class MirrorEventRepository extends EntityRepository
     }
 
     /**
-     * @param array{status?: string, from?: \DateTimeInterface, to?: \DateTimeInterface} $filters
+     * @param array{status?: string, channel?: string, from?: \DateTimeInterface, to?: \DateTimeInterface} $filters
      */
     private function filtered(array $filters): QueryBuilder
     {
         $qb = $this->createQueryBuilder('e');
         if (!empty($filters['status'])) {
             $qb->andWhere('e.status = :status')->setParameter('status', $filters['status']);
+        }
+        if (!empty($filters['channel'])) {
+            $qb->andWhere('e.channel = :channel')->setParameter('channel', $filters['channel']);
         }
         if (isset($filters['from'])) {
             $qb->andWhere('e.dateAdded >= :from')->setParameter('from', $filters['from']);

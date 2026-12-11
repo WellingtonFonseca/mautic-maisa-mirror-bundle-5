@@ -11,6 +11,7 @@ use Mautic\LeadBundle\Entity\Lead;
 use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorEvent;
 use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorEventRepository;
 use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorSubevent;
+use MauticPlugin\MauticMaisaMirrorBundle\Service\MirrorEventSender;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\MirrorSubeventSender;
 use MauticPlugin\MauticMaisaMirrorBundle\Resolver\LocaleConventions;
 use Symfony\Component\HttpFoundation\Request;
@@ -26,6 +27,8 @@ class MirrorEventController extends CommonController
     private const SESSION_VAR    = 'maisamirror.event';
     private const DEFAULT_LIMIT  = 30;
     private const STATUSES       = [MirrorEvent::STATUS_SENT, MirrorEvent::STATUS_PENDING, MirrorEvent::STATUS_FAILED];
+
+    private const CHANNELS    = [MirrorEventSender::CHANNEL_DIALOGHSM, MirrorEventSender::CHANNEL_EMAIL];
 
     public function indexAction(Request $request, EntityManagerInterface $em, CoreParametersHelper $params, TranslatorInterface $translator, int $page = 1): Response
     {
@@ -44,6 +47,11 @@ class MirrorEventController extends CommonController
         if (in_array($status, self::STATUSES, true)) {
             $query['status']   = $status;
             $filters['status'] = $status;
+        }
+        $channel = (string) $request->query->get('channel', '');
+        if (in_array($channel, self::CHANNELS, true)) {
+            $query['channel']   = $channel;
+            $filters['channel'] = $channel;
         }
         // Dates are typed in the system language's format (core's date picker, data-toggle="date"), in the system time zone
         $timeZone   = new \DateTimeZone((string) ($params->get('default_timezone') ?: 'UTC'));
@@ -77,6 +85,7 @@ class MirrorEventController extends CommonController
                 'hasFilters'  => [] !== $query,
                 'queryString' => [] === $query ? '' : '&'.http_build_query($query),
                 'statuses'    => self::STATUSES,
+                'channels'    => self::CHANNELS,
             ],
             'contentTemplate' => '@MauticMaisaMirror/MirrorEvent/list.html.twig',
             'passthroughVars' => [
@@ -108,11 +117,28 @@ class MirrorEventController extends CommonController
                 'event'       => $event,
                 'contactName' => $event->getLeadId() ? ($this->contactNames($em, [$event->getLeadId()])[$event->getLeadId()] ?? '#'.$event->getLeadId()) : '',
                 'steps'       => $steps,
+                'mail'        => self::emailSent($event),
                 'current'     => end($steps),
             ],
             'contentTemplate' => '@MauticMaisaMirror/MirrorEvent/details.html.twig',
             'passthroughVars' => ['route' => false],
         ]);
+    }
+
+    /**
+     * Subject and body of an email event as sent to the Mirror (the "email" block of the stored request), null for other channels.
+     *
+     * @return array{subject: string, body: string}|null
+     */
+    private static function emailSent(MirrorEvent $event): ?array
+    {
+        if (MirrorEventSender::CHANNEL_EMAIL !== $event->getChannel()) {
+            return null;
+        }
+        $data = json_decode((string) $event->getRequestBody(), true);
+        $mail = is_array($data) && is_array($data['email'] ?? null) ? $data['email'] : [];
+
+        return ['subject' => (string) ($mail['subject'] ?? ''), 'body' => (string) ($mail['body'] ?? '')];
     }
 
     /** The Mirror's answer as stored, pretty-printed when it is JSON, so the <pre> of the history reads well. */

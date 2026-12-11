@@ -41,6 +41,16 @@
                             <td style="white-space: pre-line; word-break: break-all;">{{ row.value }}</td>
                         </tr>
                     {% endfor %}
+                    {% if mail is not null %}
+                        <tr>
+                            <td width="20%"><span class="fw-b textTitle">{{ 'mautic.maisamirror.events.subject'|trans }}</span></td>
+                            <td>{{ mail.subject ?: '-' }}</td>
+                        </tr>
+                        <tr>
+                            <td width="20%"><span class="fw-b textTitle">{{ 'mautic.maisamirror.events.body'|trans }}</span></td>
+                            <td>{% if mail.body %}<iframe sandbox="" referrerpolicy="no-referrer" class="maisamirror-mail" srcdoc="{{ mail.body|e('html_attr') }}"></iframe>{% else %}-{% endif %}</td>
+                        </tr>
+                    {% endif %}
                     </tbody>
                 </table>
             </div>
