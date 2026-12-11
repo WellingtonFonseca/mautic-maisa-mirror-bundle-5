@@ -16,6 +16,7 @@
     {label: 'mautic.maisamirror.events.datetime'|trans, value: event.eventDatetime ?: '-'},
     {label: 'mautic.maisamirror.events.message'|trans, value: event.message ?: '-'},
 ] %}
+{% if event.reason %}{% set rows = rows|merge([{label: 'mautic.maisamirror.events.error'|trans, value: event.reason}]) %}{% endif %}
 <div class="maisamirror-details">
     <ul class="nav nav-tabs nav-tabs-contained">
         <li class="active"><a href="#{{ tabKey }}-details" role="tab" data-toggle="tab">{{ 'mautic.maisamirror.events.details.tab'|trans }}</a></li>
