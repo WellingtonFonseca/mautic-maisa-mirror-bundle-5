@@ -59,6 +59,24 @@ class DialogHsmStatusListenerTest extends TestCase
         $l->postFlush(new PostFlushEventArgs($this->createMock(EntityManagerInterface::class)));
     }
 
+    public function testSubeventCarriesTheRealStatusTimeFromTheLog(): void
+    {
+        $l   = $this->listener(true);
+        $log = new MessageLog();
+        $log->setWamid('wamid.T');
+        $log->setDateDelivered(new \DateTimeImmutable('2026-12-11 11:00:00.250', new \DateTimeZone('America/Sao_Paulo')));
+        $log->setDateRead(new \DateTimeImmutable('2026-12-11T14:05:00.000Z'));
+        $em = $this->createMock(EntityManagerInterface::class);
+        $c1 = ['status' => ['sent', 'delivered']];
+        $c2 = ['status' => ['delivered', 'read']];
+        $l->preUpdate(new PreUpdateEventArgs($log, $em, $c1));
+        $l->preUpdate(new PreUpdateEventArgs($log, $em, $c2));
+        $this->flush($l);
+
+        $this->assertSame('2026-12-11T14:00:00.250Z', $this->dispatched[0]->datetime);
+        $this->assertSame('2026-12-11T14:05:00.000Z', $this->dispatched[1]->datetime);
+    }
+
     public function testPreUpdateOnlyCollectsAndPostFlushQueuesOncePerStatus(): void
     {
         $l = $this->listener(true);

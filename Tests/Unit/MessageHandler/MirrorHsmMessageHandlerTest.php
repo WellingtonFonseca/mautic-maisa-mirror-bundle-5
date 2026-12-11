@@ -31,7 +31,7 @@ class MirrorHsmMessageHandlerTest extends TestCase
 
         $sender = $this->createMock(MirrorEventSender::class);
         $sender->expects($expectSend ? $this->once() : $this->never())->method('send')
-            ->with(367, 'wamid.1', 'rendered text');
+            ->with(367, 'wamid.1', 'rendered text', MirrorEventSender::CHANNEL_DIALOGHSM, null, $this->callback(fn ($d) => $d instanceof \DateTimeInterface && '2026-12-11T14:03:22.123Z' === MirrorEventSender::isoUtc($d)));
         $renderer = $this->createMock(HsmMessageRenderer::class);
         $renderer->method('render')->willReturn('rendered text');
 
@@ -53,6 +53,11 @@ class MirrorHsmMessageHandlerTest extends TestCase
             public function getWamid(): string
             {
                 return $this->w;
+            }
+
+            public function getDateSent(): \DateTimeInterface
+            {
+                return new \DateTimeImmutable('2026-12-11T14:03:22.123Z');
             }
         };
     }

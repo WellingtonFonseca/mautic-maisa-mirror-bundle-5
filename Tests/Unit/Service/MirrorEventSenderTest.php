@@ -102,6 +102,33 @@ class MirrorEventSenderTest extends TestCase
         $this->assertStringContainsString('"contact-id":4793816', (string) $this->updates[0]['request_body']);
     }
 
+    public function testSendsRealSendTimeInUtcAndStoresIt(): void
+    {
+        $s = $this->sender([
+            'contact_search_url'     => ['status' => 200, 'body' => '{"contacts":[{"id":1}]}'],
+            'contact_send_event_url' => ['status' => 200, 'body' => '{"eventId":"E1","sortKey":"SK"}'],
+        ], lead: $this->lead());
+
+        $s->send(367, 'wamid.DT', 'm', MirrorEventSender::CHANNEL_DIALOGHSM, null, new \DateTimeImmutable('2026-12-11 11:03:22.123', new \DateTimeZone('America/Sao_Paulo')));
+
+        $this->assertSame('2026-12-11T14:03:22.123Z', $this->posts[1][1]['datetime']);
+        $this->assertSame('2026-12-11T14:03:22.123Z', $this->inserts[0]['event_datetime']);
+        $this->assertStringContainsString('"datetime":"2026-12-11T14:03:22.123Z"', (string) $this->updates[0]['request_body']);
+    }
+
+    public function testOmitsDatetimeWhenSendTimeUnknown(): void
+    {
+        $s = $this->sender([
+            'contact_search_url'     => ['status' => 200, 'body' => '{"contacts":[{"id":1}]}'],
+            'contact_send_event_url' => ['status' => 200, 'body' => '{"eventId":"E1","sortKey":"SK"}'],
+        ], lead: $this->lead());
+
+        $s->send(367, 'wamid.NODT', 'm');
+
+        $this->assertArrayNotHasKey('datetime', $this->posts[1][1]);
+        $this->assertNull($this->inserts[0]['event_datetime']);
+    }
+
     public function testContactNotFoundStoresFailedRowAndNeverSendsEvent(): void
     {
         $s = $this->sender(['contact_search_url' => ['status' => 200, 'body' => '{"contacts":[],"total":0}']], lead: $this->lead());
