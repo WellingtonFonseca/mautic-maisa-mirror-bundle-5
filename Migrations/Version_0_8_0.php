@@ -28,6 +28,6 @@ class Version_0_8_0 extends AbstractMigration
         $table = $this->concatPrefix(self::TABLE);
 
         $this->addSql("ALTER TABLE `{$table}` ADD `channel` VARCHAR(32) NOT NULL DEFAULT 'dialoghsm', ADD `email` VARCHAR(255) DEFAULT NULL");
-        $this->addSql("CREATE INDEX maisa_mirror_event_channel_idx ON `{$table}` (`channel`)");
+        $this->addSql("CREATE INDEX `{$this->concatPrefix('maisa_mirror_event_channel_idx')}` ON `{$table}` (`channel`)");
     }
 }
