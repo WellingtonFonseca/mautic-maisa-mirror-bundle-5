@@ -19,6 +19,7 @@ class MirrorEventSender
 {
     public const CHANNEL_DIALOGHSM = 'dialoghsm';
     public const CHANNEL_EMAIL     = 'email';
+    public const CHANNEL_SMS       = 'sms';
 
     public function __construct(
         private EntityManagerInterface $em,
@@ -30,9 +31,10 @@ class MirrorEventSender
 
     /**
      * @param array<string, mixed>|null $email  the "email" block of the body (channel email); null = a WhatsApp message
-     * @param \DateTimeInterface|null   $sentAt the real send time (HSM: date_sent of the log; email: date_sent of the stat); null = the Mirror uses "now"
+     * @param \DateTimeInterface|null   $sentAt the real send time (HSM: date_sent of the log; email: date_sent of the stat; SMS: when Infobip answered); null = the Mirror uses "now"
+     * @param array<string, mixed>|null $sms    the "sms" block of the body (channel sms: phone, message, lastStatus, metadata); the contact's email is added here
      */
-    public function send(int $leadId, string $wamid, string $message, string $channel = self::CHANNEL_DIALOGHSM, ?array $email = null, ?\DateTimeInterface $sentAt = null): void
+    public function send(int $leadId, string $wamid, string $message, string $channel = self::CHANNEL_DIALOGHSM, ?array $email = null, ?\DateTimeInterface $sentAt = null, ?array $sms = null, ?int $smsSendId = null): void
     {
         if (!$this->client->isPublished() || '' === $wamid) {
             return;
@@ -44,12 +46,13 @@ class MirrorEventSender
         if (null !== $email) {
             $event->setEmail(isset($email['email']) ? (string) $email['email'] : null);
         }
+        $event->setSmsSendId($smsSendId);
         if (!$this->claim($event)) {
             return;
         }
 
         try {
-            $this->fill($event, $leadId, $channel, $email);
+            $this->fill($event, $leadId, $channel, $email, $sms);
         } catch (\Throwable $e) {
             $this->logger->error('MauticMaisaMirror: event failed', ['wamid' => $wamid, 'error' => $e->getMessage()]);
             $event->setStatus(MirrorEvent::STATUS_FAILED, mb_substr($e->getMessage(), 0, 255));
@@ -71,6 +74,7 @@ class MirrorEventSender
                 'lead_id'    => $event->getLeadId(),
                 'message'    => $event->getMessage(),
                 'channel'    => mb_substr($event->getChannel(), 0, 32),
+                'sms_send_id' => $event->getSmsSendId(),
                 'email'      => null === $event->getEmail() ? null : mb_substr($event->getEmail(), 0, 255),
                 'event_datetime' => $event->getEventDatetime(),
                 'status'     => MirrorEvent::STATUS_PENDING,
@@ -127,8 +131,9 @@ class MirrorEventSender
 
     /**
      * @param array<string, mixed>|null $emailBlock
+     * @param array<string, mixed>|null $smsBlock
      */
-    private function fill(MirrorEvent $event, int $leadId, string $channel, ?array $emailBlock): void
+    private function fill(MirrorEvent $event, int $leadId, string $channel, ?array $emailBlock, ?array $smsBlock = null): void
     {
         $lead = $this->leadModel->getEntity($leadId); // getEntity loads the custom fields (inst_id_company)
         if (!$lead instanceof Lead) {
@@ -140,6 +145,9 @@ class MirrorEventSender
         $company = $lead->getFieldValue('inst_id_company');
         $company = is_numeric($company) ? (int) $company : $company;
         $phone   = $lead->getFieldValue('phone');
+        if (null !== $smsBlock) {
+            $phone = $smsBlock['phone'] ?? $phone; // the number the SMS really went to
+        }
         $event->setCompanyId(null === $company ? null : (string) $company)->setPhone(is_string($phone) && '' !== $phone ? $phone : null);
 
         $searchBody = ['dev' => false, 'company-id' => $company, 'email' => $lead->getEmail()];
@@ -158,15 +166,18 @@ class MirrorEventSender
         $source = trim($prefix.' '.$channel);
         $event->setSourceChannel($source);
 
+        if (null !== $smsBlock) {
+            $smsBlock['email'] = $lead->getEmail() ?: null;
+        }
         $body = [
             'dev'            => false,
             'company-id'     => $company,
             'contact-id'     => (int) $id,
             'source-channel' => $source,
             'message-id'     => $event->getWamid(),
-            'whatsapp'       => null === $emailBlock ? ['phone' => $event->getPhone(), 'message' => $event->getMessage()] : null,
+            'whatsapp'       => null === $emailBlock && null === $smsBlock ? ['phone' => $event->getPhone(), 'message' => $event->getMessage()] : null,
             'email'          => $emailBlock,
-            'sms'            => null,
+            'sms'            => $smsBlock,
         ];
         if (null !== $event->getEventDatetime()) {
             $body['datetime'] = $event->getEventDatetime(); // absent = the Mirror uses "now"

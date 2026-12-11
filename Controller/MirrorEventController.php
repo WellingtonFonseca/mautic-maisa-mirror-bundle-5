@@ -29,7 +29,7 @@ class MirrorEventController extends CommonController
     private const DEFAULT_LIMIT  = 30;
     private const STATUSES       = [MirrorEvent::STATUS_SENT, MirrorEvent::STATUS_PENDING, MirrorEvent::STATUS_FAILED];
 
-    private const CHANNELS    = [MirrorEventSender::CHANNEL_DIALOGHSM, MirrorEventSender::CHANNEL_EMAIL];
+    private const CHANNELS    = [MirrorEventSender::CHANNEL_DIALOGHSM, MirrorEventSender::CHANNEL_EMAIL, MirrorEventSender::CHANNEL_SMS];
 
     public function indexAction(Request $request, EntityManagerInterface $em, CoreParametersHelper $params, TranslatorInterface $translator, int $page = 1): Response
     {

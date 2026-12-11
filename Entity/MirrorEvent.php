@@ -28,6 +28,7 @@ class MirrorEvent
     private ?string $message = null;
     private string $channel = 'dialoghsm';
     private ?string $email = null;
+    private ?int $smsSendId = null;
     private string $status = self::STATUS_SENT;
     private ?string $reason = null;
     private ?string $eventId = null;
@@ -73,6 +74,7 @@ class MirrorEvent
         }
 
         $builder->createField('leadId', Types::INTEGER)->columnName('lead_id')->nullable()->build();
+        $builder->createField('smsSendId', Types::INTEGER)->columnName('sms_send_id')->nullable()->build();
         $builder->createField('mirrorContactId', Types::BIGINT)->columnName('mirror_contact_id')->nullable()->build();
         foreach (['message' => 'message', 'requestBody' => 'request_body', 'response' => 'response', 'searchRequest' => 'search_request', 'searchResponse' => 'search_response'] as $field => $column) {
             $builder->createField($field, Types::TEXT)->columnName($column)->nullable()->build();
@@ -218,6 +220,19 @@ class MirrorEvent
     public function setChannel(string $channel): self
     {
         $this->channel = $channel;
+
+        return $this;
+    }
+
+    /** The infobip_sms_sends id of an SMS event (channel sms); null for other channels. A plain number: the Infobip plugin stays optional. */
+    public function getSmsSendId(): ?int
+    {
+        return $this->smsSendId;
+    }
+
+    public function setSmsSendId(?int $smsSendId): self
+    {
+        $this->smsSendId = $smsSendId;
 
         return $this;
     }

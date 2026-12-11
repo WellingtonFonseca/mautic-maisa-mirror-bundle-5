@@ -117,7 +117,7 @@
                             {{ include('@MauticMaisaMirror/MirrorEvent/_badges.html.twig', {'step': step, 'only': 'status'}, with_context = false) }}
                             {% if step.reason %}<div class="text-muted small">{{ step.reason }}</div>{% endif %}
                         </td>
-                        <td>{% if 'email' == item.channel %}<span class="mp-badge badge-blue">{{ 'mautic.maisamirror.events.channeltype.email'|trans }}</span>{% else %}<span class="mp-badge badge-green">{{ 'mautic.maisamirror.events.channeltype.dialoghsm'|trans }}</span>{% endif %}</td>
+                        <td>{% if 'email' == item.channel %}<span class="mp-badge badge-blue">{{ 'mautic.maisamirror.events.channeltype.email'|trans }}</span>{% elseif 'sms' == item.channel %}<span class="mp-badge badge-teal">{{ 'mautic.maisamirror.events.channeltype.sms'|trans }}</span>{% else %}<span class="mp-badge badge-green">{{ 'mautic.maisamirror.events.channeltype.dialoghsm'|trans }}</span>{% endif %}</td>
                         <td>{{ item.sourceChannel }}</td>
                         <td>
                             {% if item.leadId %}
