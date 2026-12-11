@@ -189,3 +189,13 @@ iframe.maisamirror-mail {
     border: 1px solid #ddd;
     background: #fff;
 }
+
+/* History table of the details modal: fixed column shares (date 2, stage 1, status 2, sent body 4, response 3 of 12), long bodies scroll in their cell.
+   Percent widths on the th, not Bootstrap col-xs-* (those float the cell and break the table layout). */
+.maisamirror-history { table-layout: fixed; width: 100%; }
+.maisamirror-history th, .maisamirror-history td { overflow-wrap: anywhere; word-break: normal; }
+.maisamirror-history .maisamirror-col-1 { width: 8.3333%; }
+.maisamirror-history .maisamirror-col-2 { width: 16.6667%; }
+.maisamirror-history .maisamirror-col-3 { width: 25%; }
+.maisamirror-history .maisamirror-col-4 { width: 33.3333%; }
+.maisamirror-history pre.maisamirror-response { max-height: 240px; overflow: auto; }
