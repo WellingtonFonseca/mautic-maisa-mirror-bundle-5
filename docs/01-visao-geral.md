@@ -29,11 +29,11 @@ grupo: Visão geral
 
 - Cada mensagem do DialogHSM (WhatsApp) enviada pelo Mautic, de campanha, disparo ou envio direto, vira um evento no Mirror.
 - O plugin busca o contato no Contact Search (pelo inst_id_company e pelo e-mail) e envia o evento ao Contact Send Event, com o telefone do contato no Mautic e o texto enviado.
-- Abra o menu +A Mirror > Eventos para ver a lista: data, contato, telefone, canal de origem, mensagem e status (Enviado, Pendente ou Falhou). Há filtro por data.
+- Abra o menu +A Mirror > Eventos para ver a lista: data, contato, telefone, canal de origem, mensagem e status (Enviado, Pendente ou Falhou). Há filtro por data e por canal (Todos, WhatsApp ou E-mail); uma etiqueta em cada linha mostra o canal.
 - Contato não encontrado no Mirror: o status fica Falhou com o motivo "contato não encontrado".
 - Cada mudança de status da mensagem (enviado, entregue, lido ou falhou) é enviada ao Contact Send Subevent como subevento. Respostas e cliques em botões não são enviados.
 - Sem evento enviado ao Mirror para a mensagem (ou com evento Falhou), o subevento não é enviado e fica Falhou com o motivo.
-- Todo email que um contato recebe do Mautic (campanha, segmento, envio direto ou API) também vira um evento no Mirror, com endereço, assunto e corpo do email. Só emails enviados depois de ativar o plugin; o envio tem alguns minutos de atraso. Na lista de Eventos, a coluna de canal mostra o endereço e o assunto.
+- Todo email que um contato recebe do Mautic (campanha, segmento, envio direto ou API) também vira um evento no Mirror, com endereço, assunto e corpo do email. Só emails enviados depois de ativar o plugin; o envio tem alguns minutos de atraso. Na lista de Eventos, a coluna de canal mostra o endereço e o assunto. Em Detalhes de um evento de email, veja o assunto e o corpo do email em uma prévia segura (sem scripts; corpo cortado em 5000 caracteres).
 - Na lista de Eventos, use a ação Detalhes para ver o histórico de cada passo (envio do evento e cada status).
 
 ## 5. Créditos {#creditos}
