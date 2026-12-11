@@ -23,7 +23,7 @@ class EmailStatSubscriber implements EventSubscriberInterface
 {
     public const DELAY_MS = 120000;
 
-    /** @var array<int, true> spl_object_id of the stats that were new at PRE_SAVE */
+    /** @var array<int, true> spl_object_id of the stats that were new at PRE_SAVE (a new Stat has id 0 or null) */
     private array $new = [];
 
     public function __construct(
@@ -44,7 +44,7 @@ class EmailStatSubscriber implements EventSubscriberInterface
     public function onPreSave(EmailStatEvent $event): void
     {
         foreach ($event->getStats() as $stat) {
-            if (null === $stat->getId() && null !== $stat->getLead()) {
+            if (!$stat->getId() && null !== $stat->getLead()) {
                 $this->new[spl_object_id($stat)] = true;
             }
         }
@@ -65,7 +65,7 @@ class EmailStatSubscriber implements EventSubscriberInterface
             }
             unset($this->new[$key]);
 
-            if (!$published || null === $stat->getId()) {
+            if (!$published || !$stat->getId()) {
                 continue;
             }
 
