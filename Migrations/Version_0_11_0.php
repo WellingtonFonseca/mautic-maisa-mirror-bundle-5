@@ -27,6 +27,6 @@ class Version_0_11_0 extends AbstractMigration
     {
         $name = $this->concatPrefix(self::TABLE);
         $this->addSql("ALTER TABLE `{$name}` ADD `sms_send_id` INT DEFAULT NULL");
-        $this->addSql("CREATE INDEX maisa_mirror_event_sms_send_idx ON `{$name}` (sms_send_id)");
+        $this->addSql("CREATE INDEX `{$this->concatPrefix('maisa_mirror_event_sms_send_idx')}` ON `{$name}` (sms_send_id)");
     }
 }
