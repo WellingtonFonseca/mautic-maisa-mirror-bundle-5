@@ -120,7 +120,6 @@
                         <td>
                             {% if 'email' == item.channel %}<span class="mp-badge badge-blue">{{ 'mautic.maisamirror.events.channeltype.email'|trans }}</span>{% else %}<span class="mp-badge badge-green">{{ 'mautic.maisamirror.events.channeltype.dialoghsm'|trans }}</span>{% endif %}
                             {{ item.sourceChannel }}
-                            {% if 'email' == item.channel %}<div class="text-muted small">{{ item.email }}{% if item.message %} · {{ item.message }}{% endif %}</div>{% endif %}
                         </td>
                         <td>
                             {% if item.leadId %}
