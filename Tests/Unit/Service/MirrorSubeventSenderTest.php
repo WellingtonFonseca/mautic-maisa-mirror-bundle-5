@@ -107,4 +107,39 @@ class MirrorSubeventSenderTest extends TestCase
         $this->assertSame('2026-12-11T14:05:00.000Z', $this->inserts[0]['event_datetime']);
         $this->assertSame([], $this->posts);
     }
+
+    public function testSmsSubeventSendsSmsParentTypeUppercaseStatusAndRealDatetime(): void
+    {
+        $s = $this->sender($this->event(MirrorEventSender::CHANNEL_DIALOGHSM));
+
+        $s->send('sms:55', 'DELIVERED', '2026-12-11T14:00:00.250Z');
+
+        $body = $this->posts[0][1];
+        $this->assertSame('sms', $body['event']);
+        $this->assertSame('DELIVERED', $body['message-status']);
+        $this->assertSame('sms:55', $body['message-id']);
+        $this->assertSame('2026-12-11T14:00:00.250Z', $body['datetime']);
+        $this->assertSame('DELIVERED', $this->inserts[0]['message_status']);
+    }
+
+    public function testSmsUnknownStatusSendsNothing(): void
+    {
+        $s = $this->sender($this->event(MirrorEventSender::CHANNEL_DIALOGHSM));
+
+        $s->send('sms:55', 'delivered');
+        $s->send('sms:55', 'PENDING');
+
+        $this->assertSame([], $this->posts);
+    }
+
+    public function testSmsRecordFailureStoresUppercaseStatus(): void
+    {
+        $s = $this->sender($this->event(MirrorEventSender::CHANNEL_DIALOGHSM));
+
+        $s->recordFailure('sms:55', 'UNDELIVERED', 'event not found', '2026-12-11T14:05:00.000Z');
+
+        $this->assertSame('failed', $this->inserts[0]['status']);
+        $this->assertSame('UNDELIVERED', $this->inserts[0]['message_status']);
+        $this->assertSame([], $this->posts);
+    }
 }

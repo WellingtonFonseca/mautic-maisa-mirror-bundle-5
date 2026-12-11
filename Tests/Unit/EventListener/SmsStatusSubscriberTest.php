@@ -6,7 +6,9 @@ namespace MauticPlugin\MauticMaisaMirrorBundle\Tests\Unit\EventListener;
 
 use MauticPlugin\MauticMaisaMirrorBundle\EventListener\SmsStatusSubscriber;
 use MauticPlugin\MauticMaisaMirrorBundle\Message\MirrorSmsMessage;
+use MauticPlugin\MauticMaisaMirrorBundle\Message\MirrorSubeventMessage;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\ContactSearchClient;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -37,11 +39,16 @@ class SmsStatusSubscriberTest extends TestCase
         return new SmsStatusSubscriber($client, $bus, new NullLogger());
     }
 
-    private function event(string $source = 'send', string $old = 'pending', string $new = 'sent', ?int $contact = 367, ?int $sendId = 55, string $sendSource = 'campaign'): object
+    private function event(string $source = 'send', string $old = 'pending', string $new = 'sent', ?int $contact = 367, ?int $sendId = 55, string $sendSource = 'campaign', array $report = []): object
     {
-        $send = new class($sendSource) {
-            public function __construct(private string $source)
+        $send = new class($sendSource, $report) {
+            public function __construct(private string $source, private array $report)
             {
+            }
+
+            public function getReport(): array
+            {
+                return $this->report;
             }
 
             public function getText(): string
@@ -136,12 +143,59 @@ class SmsStatusSubscriberTest extends TestCase
         $this->assertSame([], $this->dispatched);
     }
 
-    public function testLaterStatusesAreNotQueuedHere(): void
+    public function testDeliveredCallbackQueuesDeliveredSubevent(): void
+    {
+        $this->subscriber()->onStatusChanged($this->event(source: 'callback', old: 'sent', new: 'delivered'));
+
+        $this->assertCount(1, $this->dispatched);
+        $this->assertEquals(new MirrorSubeventMessage('sms:55', 'DELIVERED', '2026-12-11T13:00:00.000Z'), $this->dispatched[0]);
+    }
+
+    /** @return array<string, array{string, string}> */
+    public static function failedReports(): array
+    {
+        return ['undelivered' => ['undelivered', 'UNDELIVERED'], 'expired' => ['expired', 'UNDELIVERED'], 'rejected' => ['rejected', 'FAILED']];
+    }
+
+    #[DataProvider('failedReports')]
+    public function testFailedCallbackMapsReportState(string $state, string $expected): void
+    {
+        $this->subscriber()->onStatusChanged($this->event(source: 'recover', old: 'sent', new: 'failed', report: ['state' => $state]));
+
+        $this->assertCount(1, $this->dispatched);
+        $this->assertSame($expected, $this->dispatched[0]->messageStatus);
+        $this->assertSame('sms:55', $this->dispatched[0]->wamid);
+    }
+
+    public function testFailedWithUnknownReportQueuesNothing(): void
+    {
+        $this->subscriber()->onStatusChanged($this->event(source: 'callback', old: 'sent', new: 'failed', report: ['state' => 'weird']));
+        $this->subscriber()->onStatusChanged($this->event(source: 'callback', old: 'sent', new: 'failed'));
+
+        $this->assertSame([], $this->dispatched);
+    }
+
+    public function testPendingAndNotSentQueueNothing(): void
     {
         $s = $this->subscriber();
-        $s->onStatusChanged($this->event(source: 'callback', old: 'sent', new: 'delivered'));
-        $s->onStatusChanged($this->event(old: 'sent', new: 'failed'));
-        $s->onStatusChanged($this->event(new: 'delivered'));
+        $s->onStatusChanged($this->event(source: 'callback', old: 'sent', new: 'pending'));
+        $s->onStatusChanged($this->event(source: 'callback', old: 'pending', new: 'not_sent'));
+
+        $this->assertSame([], $this->dispatched);
+    }
+
+    public function testCallbackWithoutContactOrSendIdIsDropped(): void
+    {
+        $s = $this->subscriber();
+        $s->onStatusChanged($this->event(source: 'callback', old: 'sent', new: 'delivered', contact: null));
+        $s->onStatusChanged($this->event(source: 'callback', old: 'sent', new: 'delivered', sendId: null));
+
+        $this->assertSame([], $this->dispatched);
+    }
+
+    public function testUnpublishedIntegrationQueuesNoSubevent(): void
+    {
+        $this->subscriber(published: false)->onStatusChanged($this->event(source: 'callback', old: 'sent', new: 'delivered'));
 
         $this->assertSame([], $this->dispatched);
     }
