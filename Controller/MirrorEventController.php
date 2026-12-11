@@ -11,6 +11,7 @@ use Mautic\LeadBundle\Entity\Lead;
 use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorEvent;
 use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorEventRepository;
 use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorSubevent;
+use MauticPlugin\MauticMaisaMirrorBundle\MessageHandler\MirrorSmsMessageHandler;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\EmailMessageRenderer;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\MirrorEventSender;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\MirrorSubeventSender;
@@ -119,6 +120,7 @@ class MirrorEventController extends CommonController
                 'contactName' => $event->getLeadId() ? ($this->contactNames($em, [$event->getLeadId()])[$event->getLeadId()] ?? '#'.$event->getLeadId()) : '',
                 'steps'       => $steps,
                 'mail'        => self::emailSent($event),
+                'sms'         => $this->smsSent($em, $event),
                 'current'     => end($steps),
             ],
             'contentTemplate' => '@MauticMaisaMirror/MirrorEvent/details.html.twig',
@@ -146,6 +148,29 @@ class MirrorEventController extends CommonController
             'body'      => $body,
             'truncated' => mb_strlen($body) >= EmailMessageRenderer::BODY_MAX,
         ];
+    }
+
+    /**
+     * An sms event: the Infobip message id (read from the Infobip plugin's send row, null when that plugin or the row is missing) and whether it was a test send.
+     *
+     * @return array{messageId: ?string, test: bool}|null
+     */
+    private function smsSent(EntityManagerInterface $em, MirrorEvent $event): ?array
+    {
+        if (MirrorEventSender::CHANNEL_SMS !== $event->getChannel()) {
+            return null;
+        }
+        $messageId = null;
+        if (null !== $event->getSmsSendId()) {
+            try {
+                $found     = $em->getConnection()->fetchOne('SELECT message_id FROM infobip_sms_sends WHERE id = ?', [$event->getSmsSendId()]);
+                $messageId = false === $found || null === $found ? null : (string) $found;
+            } catch (\Throwable) {
+                // Infobip plugin not installed: no message id to show
+            }
+        }
+
+        return ['messageId' => $messageId, 'test' => str_starts_with((string) $event->getMessage(), MirrorSmsMessageHandler::TEST_PREFIX)];
     }
 
     /** The Mirror's answer as stored, pretty-printed when it is JSON, so the <pre> of the history reads well. */

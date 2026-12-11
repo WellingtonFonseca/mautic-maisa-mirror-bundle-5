@@ -34,6 +34,7 @@
                         <td width="20%"><span class="fw-b textTitle">{{ 'mautic.maisamirror.events.stage'|trans }}</span></td>
                         <td>
                             {{ include('@MauticMaisaMirror/MirrorEvent/_badges.html.twig', {'step': current}, with_context = false) }}
+                            {% if sms is not null and sms.test %}<span class="mp-badge badge-orange">{{ 'mautic.maisamirror.events.sms.test'|trans }}</span>{% endif %}
                             {% if current.reason %}<div class="text-muted small">{{ current.reason }}</div>{% endif %}
                         </td>
                     </tr>
@@ -43,6 +44,12 @@
                             <td style="white-space: pre-line; word-break: break-all;">{{ row.value }}</td>
                         </tr>
                     {% endfor %}
+                    {% if sms is not null %}
+                        <tr>
+                            <td width="20%"><span class="fw-b textTitle">{{ 'mautic.maisamirror.events.sms.messageid'|trans }}</span></td>
+                            <td>{{ sms.messageId ?: '-' }}</td>
+                        </tr>
+                    {% endif %}
                     {% if mail is not null %}
                         <tr>
                             <td width="20%"><span class="fw-b textTitle">{{ 'mautic.maisamirror.events.subject'|trans }}</span></td>
