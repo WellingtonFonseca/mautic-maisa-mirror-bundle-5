@@ -82,7 +82,6 @@
                             <td>{{ include('@MauticMaisaMirror/MirrorEvent/_badges.html.twig', {'step': step, 'only': 'stage'}, with_context = false) }}</td>
                             <td>
                                 {{ include('@MauticMaisaMirror/MirrorEvent/_badges.html.twig', {'step': step, 'only': 'status'}, with_context = false) }}
-                                {% if step.reason %}<div class="text-muted small">{{ step.reason }}</div>{% endif %}
                             </td>
                             <td>{% if step.request %}<pre class="maisamirror-response">{{ step.request }}</pre>{% endif %}</td>
                             <td>{% if step.response %}<pre class="maisamirror-response">{{ step.response }}</pre>{% endif %}</td>
