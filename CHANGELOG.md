@@ -4,6 +4,7 @@ Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD`
 
 ## 2026-12-11
 <!-- v0.8.0 -->
+<!-- v0.9.0 -->
 - Todo email que um contato recebe do Mautic (campanha, segmento, envio direto da página do contato ou API) agora é enviado ao Mirror como evento, com assunto e corpo já com os campos personalizados preenchidos; vale só para emails enviados depois de ativar o plugin
 - O envio ao Mirror acontece com alguns minutos de atraso e é refeito se falhar, para não perder nenhum email
 - Na lista +A Mirror > Eventos, os eventos de email mostram o endereço e o assunto; em Detalhes, o endereço aparece no lugar do telefone
