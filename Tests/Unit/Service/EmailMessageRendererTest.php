@@ -79,4 +79,36 @@ class EmailMessageRendererTest extends TestCase
         $this->assertSame('<b>html</b>', $block['body']);
         $this->assertSame('Welcome', $block['metadata']['emailName']);
     }
+
+    public function testEmailTypeIsTransactionalByDefaultAndForTemplateEmails(): void
+    {
+        $this->assertSame('transactional', $this->renderer()->render(new Stat())['emailType']);
+
+        $email = new Email();
+        $email->setEmailType('template');
+        $stat = new Stat();
+        $stat->setEmail($email);
+        $this->assertSame('transactional', $this->renderer()->render($stat)['emailType']);
+    }
+
+    public function testSegmentEmailIsCampaign(): void
+    {
+        $email = new Email();
+        $email->setEmailType('list');
+        $stat = new Stat();
+        $stat->setEmail($email);
+        $this->assertSame('campaign', $this->renderer()->render($stat)['emailType']);
+    }
+
+    public function testStatWithSegmentIsCampaignEvenIfEmailIsTemplate(): void
+    {
+        $email = new Email();
+        $email->setEmailType('template');
+        $list = new \Mautic\LeadBundle\Entity\LeadList();
+        $list->setName('Seg');
+        $stat = new Stat();
+        $stat->setEmail($email);
+        $stat->setList($list);
+        $this->assertSame('campaign', $this->renderer()->render($stat)['emailType']);
+    }
 }

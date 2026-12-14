@@ -209,6 +209,32 @@ class MirrorEventSenderTest extends TestCase
         $this->assertSame('sent', $this->updates[0]['status']);
     }
 
+    public function testEmailTypeIsStoredInTheRowAndSentInTheWebhookBlock(): void
+    {
+        $block = ['email' => 'a@b.com', 'subject' => 'Hi', 'body' => 'x', 'lastStatus' => 'SENT', 'emailType' => 'campaign'];
+        $s = $this->sender([
+            'contact_search_url'     => ['status' => 200, 'body' => '{"contacts":[{"id":77}]}'],
+            'contact_send_event_url' => ['status' => 200, 'body' => '{"eventId":"E","sortKey":"S"}'],
+        ], lead: $this->lead());
+
+        $s->send(367, 'email:HASHT', 'Hi', MirrorEventSender::CHANNEL_EMAIL, $block);
+
+        $this->assertSame('campaign', $this->posts[1][1]['email']['emailType']);
+        $this->assertSame('campaign', $this->inserts[0]['email_type']);
+    }
+
+    public function testNonEmailEventStoresNullEmailType(): void
+    {
+        $s = $this->sender([
+            'contact_search_url'     => ['status' => 200, 'body' => '{"contacts":[{"id":77}]}'],
+            'contact_send_event_url' => ['status' => 200, 'body' => '{"eventId":"E","sortKey":"S"}'],
+        ], lead: $this->lead());
+
+        $s->send(367, 'sms:1', 'Hi', MirrorEventSender::CHANNEL_SMS, null, null, ['email' => 'a@b.com'], 5);
+
+        $this->assertNull($this->inserts[0]['email_type']);
+    }
+
     public function testEmailEventContactNotFoundIsStoredAsFailedProof(): void
     {
         $s = $this->sender(['contact_search_url' => ['status' => 200, 'body' => '{"contacts":[]}']], lead: $this->lead());
