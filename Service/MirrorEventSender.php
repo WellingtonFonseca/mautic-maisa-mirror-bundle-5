@@ -45,6 +45,7 @@ class MirrorEventSender
         $event->setEventDatetime(self::isoUtc($sentAt));
         if (null !== $email) {
             $event->setEmail(isset($email['email']) ? (string) $email['email'] : null);
+            $event->setEmailType(isset($email['emailType']) ? (string) $email['emailType'] : null);
         }
         $event->setSmsSendId($smsSendId);
         $event->setSourceChannel($this->sourceChannel($channel)); // known from the start: every step and every failed row shows it, even when nothing reaches the CRM
@@ -89,6 +90,7 @@ class MirrorEventSender
                 'source_channel' => null === $event->getSourceChannel() ? null : mb_substr($event->getSourceChannel(), 0, 255),
                 'sms_send_id' => $event->getSmsSendId(),
                 'email'      => null === $event->getEmail() ? null : mb_substr($event->getEmail(), 0, 255),
+                'email_type' => null === $event->getEmailType() ? null : mb_substr($event->getEmailType(), 0, 16),
                 'event_datetime' => $event->getEventDatetime(),
                 'status'     => MirrorEvent::STATUS_PENDING,
                 'date_added' => $event->getDateAdded()->format('Y-m-d H:i:s'),

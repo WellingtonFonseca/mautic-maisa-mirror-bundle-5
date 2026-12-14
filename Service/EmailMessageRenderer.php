@@ -17,6 +17,10 @@ class EmailMessageRenderer
     /** The Mirror truncates the body at 5000 characters; cut here so the stored request stays small. */
     public const BODY_MAX = 5000;
 
+    /** emailType of the webhook: segment emails (one-off sends: email_type list, or a stat with a list) = campaign; everything else (incl. a template sent by a campaign action, direct, API) = transactional. */
+    public const TYPE_CAMPAIGN      = 'campaign';
+    public const TYPE_TRANSACTIONAL = 'transactional';
+
     public function __construct(private EntityManagerInterface $em, private CoreParametersHelper $params)
     {
     }
@@ -50,6 +54,7 @@ class EmailMessageRenderer
             $metadata['emailId']   = $email->getId();
             $metadata['emailName'] = $email->getName();
         }
+        $campaignType = 'list' === $email?->getEmailType() || null !== $stat->getList();
         if (null !== $stat->getList()) {
             $metadata['segment'] = $stat->getList()->getName();
         }
@@ -64,6 +69,7 @@ class EmailMessageRenderer
             'emailFrom'     => $from ?: (string) $this->params->get('mailer_from_email'),
             'nameEmailFrom' => $fromName ?: (string) $this->params->get('mailer_from_name'),
             'lastStatus'    => 'SENT',
+            'emailType'     => $campaignType ? self::TYPE_CAMPAIGN : self::TYPE_TRANSACTIONAL,
             'metadata'      => $metadata,
         ];
     }

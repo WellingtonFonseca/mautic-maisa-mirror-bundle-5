@@ -11,11 +11,13 @@
         ? {label: 'mautic.maisamirror.events.email'|trans, value: event.email ?: '-'}
         : {label: 'mautic.maisamirror.events.phone'|trans, value: event.phone ?: '-'},
     {label: 'mautic.maisamirror.events.channel'|trans, value: event.sourceChannel ?: '-'},
+    'email' == event.channel ? {label: 'mautic.maisamirror.events.emailtype'|trans, value: event.emailType ? ('mautic.maisamirror.events.emailtype.'~event.emailType)|trans : '-'} : null,
     {label: 'mautic.maisamirror.events.wamid'|trans, value: event.wamid},
     {label: 'mautic.maisamirror.events.sortkey'|trans, value: event.sortKey ?: '-'},
     {label: 'mautic.maisamirror.events.datetime'|trans, value: event.eventDatetime ?: '-'},
     {label: 'mautic.maisamirror.events.message'|trans, value: event.message ?: '-'},
 ] %}
+{% set rows = rows|filter(r => r is not null) %}
 {% if event.reason %}{% set rows = rows|merge([{label: 'mautic.maisamirror.events.error'|trans, value: event.reason}]) %}{% endif %}
 <div class="maisamirror-details">
     <ul class="nav nav-tabs nav-tabs-contained">

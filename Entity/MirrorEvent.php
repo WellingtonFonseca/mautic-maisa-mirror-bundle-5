@@ -28,6 +28,7 @@ class MirrorEvent
     private ?string $message = null;
     private string $channel = 'dialoghsm';
     private ?string $email = null;
+    private ?string $emailType = null;
     private ?int $smsSendId = null;
     private string $status = self::STATUS_SENT;
     private ?string $reason = null;
@@ -69,6 +70,7 @@ class MirrorEvent
             ['eventDatetime', Types::STRING, 'event_datetime', 32, true],
             ['channel', Types::STRING, 'channel', 32, false],
             ['email', Types::STRING, 'email', 255, true],
+            ['emailType', Types::STRING, 'email_type', 16, true],
         ] as [$field, $type, $column, $length, $nullable]) {
             $b = $builder->createField($field, $type)->columnName($column)->length($length);
             $nullable ? $b->nullable()->build() : $b->build();
@@ -234,6 +236,19 @@ class MirrorEvent
     public function setSmsSendId(?int $smsSendId): self
     {
         $this->smsSendId = $smsSendId;
+
+        return $this;
+    }
+
+    /** transactional|campaign for channel email (the emailType sent in the webhook); null for other channels and for rows before 0.15.0. */
+    public function getEmailType(): ?string
+    {
+        return $this->emailType;
+    }
+
+    public function setEmailType(?string $emailType): self
+    {
+        $this->emailType = $emailType;
 
         return $this;
     }
