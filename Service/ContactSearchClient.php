@@ -89,7 +89,11 @@ class ContactSearchClient
 
         $company = $contact->getFieldValue($alias);
 
-        return is_numeric($company) ? (int) $company : (null === $company || '' === $company ? null : (string) $company);
+        if (null === $company || '' === $company) {
+            return null;
+        }
+
+        return is_numeric($company) ? (int) $company : (string) $company;
     }
 
     /**
