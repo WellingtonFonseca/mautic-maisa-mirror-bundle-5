@@ -27,6 +27,10 @@ class MirrorEventSenderTest extends TestCase
     /** @var array<int, array{0: string, 1: array<mixed>}> */
     private array $posts = [];
 
+    private string $companyAlias = 'inst_id_company';
+
+    private ?string $companyError = null;
+
     /**
      * @param array<string, array{status: int, body: string}> $responses by setting key
      */
@@ -58,6 +62,13 @@ class MirrorEventSenderTest extends TestCase
         $client = $this->createMock(ContactSearchClient::class);
         $client->method('isPublished')->willReturn($published);
         $client->method('keys')->willReturn(['source_channel_prefix' => $prefix]);
+        $client->method('companyId')->willReturnCallback(function (Lead $l) {
+            if (null !== $this->companyError) {
+                throw new \RuntimeException($this->companyError);
+            }
+
+            return (int) ($l->getUpdatedFields()[$this->companyAlias] ?? 0) ?: null;
+        });
         $client->method('postToSetting')->willReturnCallback(function (string $key, array $body) use ($responses): array {
             $this->posts[] = [$key, $body];
 
@@ -100,6 +111,32 @@ class MirrorEventSenderTest extends TestCase
         $this->assertSame('E1', $this->updates[0]['event_id']);
         $this->assertSame(4793816, $this->updates[0]['mirror_contact_id']);
         $this->assertStringContainsString('"contact-id":4793816', (string) $this->updates[0]['request_body']);
+    }
+
+    public function testCompanyIdComesFromTheClientConfiguredField(): void
+    {
+        $this->companyAlias = 'id_company';
+        $lead               = $this->lead();
+        $lead->addUpdatedField('id_company', '77');
+        $s = $this->sender([
+            'contact_search_url'     => ['status' => 200, 'body' => '{"contacts":[{"id":1}]}'],
+            'contact_send_event_url' => ['status' => 200, 'body' => '{"eventId":"E1","sortKey":"SK"}'],
+        ], lead: $lead);
+
+        $s->send(367, 'wamid.CFG', 'Oi');
+
+        $this->assertSame(77, $this->posts[0][1]['company-id']);
+    }
+
+    public function testMisconfiguredCompanyFieldFailsTheEventWithoutCallingMirror(): void
+    {
+        $this->companyError = 'Company id field "nope" does not exist in the contact fields.';
+        $s                  = $this->sender([], lead: $this->lead());
+
+        $s->send(367, 'wamid.BAD', 'Oi');
+
+        $this->assertSame([], $this->posts);
+        $this->assertSame('failed', $this->updates[0]['status'] ?? $this->inserts[0]['status']);
     }
 
     public function testSendsRealSendTimeInUtcAndStoresIt(): void

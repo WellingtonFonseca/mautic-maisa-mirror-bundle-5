@@ -36,7 +36,7 @@ class AjaxControllerTest extends TestCase
 
     public function testContactSendEventTestsItsOwnUrlWithItsOwnLabel(): void
     {
-        [, $json] = $this->call(true, ['status' => 200, 'body' => ''], null, ['url' => 'https://x.test', 'header_name' => ' H ', 'header_auth' => 'pw'], 'testContactSendEventAction', 'Contact Send Event');
+        [, $json] = $this->call(true, ['status' => 200, 'body' => '{"type":"ContactEvent"}'], null, ['url' => 'https://x.test', 'header_name' => ' H ', 'header_auth' => 'pw'], 'testContactSendEventAction', 'Contact Send Event');
 
         $this->assertTrue($json['ok']);
     }
@@ -50,7 +50,7 @@ class AjaxControllerTest extends TestCase
 
     public function testContactSendSubeventTestsItsOwnUrlWithItsOwnLabel(): void
     {
-        [, $json] = $this->call(true, ['status' => 200, 'body' => ''], null, ['url' => 'https://x.test', 'header_name' => ' H ', 'header_auth' => 'pw'], 'testContactSendSubeventAction', 'Contact Send Subevent');
+        [, $json] = $this->call(true, ['status' => 200, 'body' => '{"type":"ContactSubEvent"}'], null, ['url' => 'https://x.test', 'header_name' => ' H ', 'header_auth' => 'pw'], 'testContactSendSubeventAction', 'Contact Send Subevent');
 
         $this->assertTrue($json['ok']);
     }
@@ -80,9 +80,24 @@ class AjaxControllerTest extends TestCase
 
     public function test2xxIsOk(): void
     {
-        [, $json] = $this->call(true, ['status' => 204, 'body' => '']);
+        [, $json] = $this->call(true, ['status' => 200, 'body' => '{"type":"ContactSearch"}']);
 
         $this->assertTrue($json['ok']);
+    }
+
+    public function testUrlPastedInTheWrongInputIsRejected(): void
+    {
+        [, $json] = $this->call(true, ['status' => 200, 'body' => '{"type":"ContactEvent"}']);
+
+        $this->assertFalse($json['ok']);
+        $this->assertStringContainsString('ContactSearch', $json['message']);
+    }
+
+    public function testOkAnswerWithoutTypeIsRejected(): void
+    {
+        [, $json] = $this->call(true, ['status' => 204, 'body' => '']);
+
+        $this->assertFalse($json['ok']);
     }
 
     public function testErrorShowsEndpointMessage(): void
