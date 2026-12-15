@@ -111,6 +111,10 @@ class MauticMaisaMirrorIntegration extends AbstractIntegration
                 ];
             }
 
+            if ('company_field_alias' === $field) {
+                $options['attr']['placeholder'] = 'inst_id_company'; // the default used when empty
+            }
+
             $builder->add($field, TextType::class, $options);
         }
 
