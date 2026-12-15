@@ -95,8 +95,21 @@ class MirrorSubeventSender
                 'message-id'       => $wamid,
                 'message-status'   => $mirrorStatus,
                 // Parent event type: without it the Mirror answers "Parent event not found"
-                'event'            => $isSms ? 'sms' : (MirrorEventSender::CHANNEL_EMAIL === $event->getChannel() ? 'contact-email' : 'whatsapp'),
+                'event'            => $isSms ? 'sms' : (MirrorEventSender::CHANNEL_EMAIL === $event->getChannel() ? (EmailMessageRenderer::TYPE_CAMPAIGN === $event->getEmailType() ? 'campaign-email' : 'contact-email') : 'whatsapp'),
             ];
+            // The Mirror now requires the parent event id and a timestamp (status datetime; now when unknown)
+            $timestamp = $datetime ?? (new \DateTime('now', new \DateTimeZone('UTC')))->format('Y-m-d\TH:i:s.v\Z');
+            if (null !== $event->getEventId()) {
+                $body['eventId'] = $event->getEventId();
+            }
+            $body['timestamp'] = $timestamp;
+            if ($isSms) {
+                $body['createdAt']           = $timestamp;
+                $body['sendAt']              = $timestamp;
+                $body['id']                  = $wamid;
+                $body['integrationResponse'] = '{}'; // JSON string: an object is a 422
+                $body['uniqueArgs']          = '{}';
+            }
             if (null !== $datetime) {
                 $body['datetime'] = $datetime; // absent = the Mirror uses "now": a late retry could overwrite a newer lastStatus
             }
