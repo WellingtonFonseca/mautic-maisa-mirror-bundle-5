@@ -104,8 +104,9 @@ class MirrorSubeventSender
             }
             $body['timestamp'] = $timestamp;
             if ($isSms) {
-                $body['createdAt']           = $timestamp;
-                $body['sendAt']              = $timestamp;
+                $sentAt                      = $event->getEventDatetime() ?? MirrorEventSender::isoUtc($event->getDateAdded()); // parent send time, not the status time
+                $body['createdAt']           = $sentAt;
+                $body['sendAt']              = $sentAt;
                 $body['id']                  = $wamid;
                 $body['integrationResponse'] = '{}'; // JSON string: an object is a 422
                 $body['uniqueArgs']          = '{}';
