@@ -6,6 +6,7 @@ Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD`
 <!-- v0.16.0 -->
 - Nova opção nas configurações do +A Mirror: Mirror id_company field, onde você informa o alias do campo do contato que guarda o id da empresa (vazio usa inst_id_company). Se o campo não existir, o evento falha com uma mensagem clara
 - O botão Testar das URLs agora confere o tipo da resposta e avisa quando a URL foi colada no campo errado
+- Os status de email e SMS enviados ao Mirror agora levam eventId e timestamp; emails de campanha usam o evento campaign-email e os status de SMS levam também createdAt, sendAt, id, integrationResponse e uniqueArgs
 
 ## 2026-12-14
 <!-- v0.15.0 -->
