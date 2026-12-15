@@ -22,7 +22,7 @@ class AjaxController extends CommonAjaxController
      */
     public function testContactSearchAction(Request $request, CorePermissions $security, ContactSearchClient $client): JsonResponse
     {
-        return $this->testUrl($request, $security, $client, 'Contact Search');
+        return $this->testUrl($request, $security, $client, 'Contact Search', 'ContactSearch');
     }
 
     /**
@@ -30,7 +30,7 @@ class AjaxController extends CommonAjaxController
      */
     public function testContactSendEventAction(Request $request, CorePermissions $security, ContactSearchClient $client): JsonResponse
     {
-        return $this->testUrl($request, $security, $client, 'Contact Send Event');
+        return $this->testUrl($request, $security, $client, 'Contact Send Event', 'ContactEvent');
     }
 
     /**
@@ -38,10 +38,10 @@ class AjaxController extends CommonAjaxController
      */
     public function testContactSendSubeventAction(Request $request, CorePermissions $security, ContactSearchClient $client): JsonResponse
     {
-        return $this->testUrl($request, $security, $client, 'Contact Send Subevent');
+        return $this->testUrl($request, $security, $client, 'Contact Send Subevent', 'ContactSubEvent');
     }
 
-    private function testUrl(Request $request, CorePermissions $security, ContactSearchClient $client, string $label): JsonResponse
+    private function testUrl(Request $request, CorePermissions $security, ContactSearchClient $client, string $label, string $expectedType): JsonResponse
     {
         if (!$security->isGranted('plugin:plugins:manage')) {
             return new JsonResponse(['success' => 0], Response::HTTP_FORBIDDEN);
@@ -58,9 +58,20 @@ class AjaxController extends CommonAjaxController
             return new JsonResponse(['success' => 1, 'ok' => false, 'message' => $e->getMessage()]);
         }
 
-        $ok = $result['status'] >= 200 && $result['status'] < 300;
+        $ok      = $result['status'] >= 200 && $result['status'] < 300;
+        $message = $ok ? '' : self::errorMessage($result);
 
-        return new JsonResponse(['success' => 1, 'ok' => $ok, 'status' => $result['status'], 'message' => $ok ? '' : self::errorMessage($result)]);
+        if ($ok) {
+            // the test answer carries the "type" of the endpoint: it proves the URL was pasted in the right input
+            $json = json_decode($result['body'], true);
+            $type = is_array($json) && is_string($json['type'] ?? null) ? $json['type'] : null;
+            if ($type !== $expectedType) {
+                $ok      = false;
+                $message = sprintf('Wrong endpoint: this input expects type "%s", the answer has %s.', $expectedType, null === $type ? 'no type' : 'type "'.$type.'"');
+            }
+        }
+
+        return new JsonResponse(['success' => 1, 'ok' => $ok, 'status' => $result['status'], 'message' => $message]);
     }
 
     /**
