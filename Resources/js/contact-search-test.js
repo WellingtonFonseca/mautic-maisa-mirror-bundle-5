@@ -63,6 +63,11 @@
                     url: $input.val(), alias: $input.val(), header_name: value('header_name'), header_auth: value('header_auth')
                 },
                 success: function (response) {
+                    // neutral = nothing to check (empty field): gray badge, no error
+                    if (response && response.success && response.neutral) {
+                        paint($, $badge, 'idle', text('empty'));
+                        return;
+                    }
                     var ok = !!(response && response.success && response.ok);
                     paint($, $badge, ok ? 'success' : 'error', text(ok ? 'success' : 'error'));
                     if (!ok) { showError(text('error'), response && response.message ? response.message : ''); }

@@ -52,7 +52,7 @@ class AjaxController extends CommonAjaxController
 
         $alias = trim((string) $request->request->get('alias', ''));
         if ('' === $alias) {
-            return new JsonResponse(['success' => 1, 'ok' => true, 'message' => 'empty: the contact is searched as usual']);
+            return new JsonResponse(['success' => 1, 'ok' => false, 'neutral' => true, 'message' => 'empty: the contact is searched as usual']);
         }
 
         if (!$client->contactFieldExists($alias)) {
