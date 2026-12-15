@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MauticPlugin\MauticMaisaMirrorBundle\Service;
 
 use Mautic\LeadBundle\Entity\Lead;
+use Mautic\LeadBundle\Model\FieldModel;
 use Mautic\PluginBundle\Helper\IntegrationHelper;
 use MauticPlugin\MauticMaisaMirrorBundle\Integration\MauticMaisaMirrorIntegration;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -17,7 +18,7 @@ class ContactSearchClient
 {
     public const DEFAULT_COMPANY_FIELD = 'inst_id_company';
 
-    public function __construct(private IntegrationHelper $integrationHelper, private HttpClientInterface $httpClient)
+    public function __construct(private IntegrationHelper $integrationHelper, private HttpClientInterface $httpClient, private FieldModel $fieldModel)
     {
     }
 
@@ -83,11 +84,15 @@ class ContactSearchClient
     public function companyId(Lead $contact, ?array $keys = null): int|string|null
     {
         $alias = $this->companyField($keys);
-        if (false === $contact->getField($alias)) {
+        // Validate against the contact field list, not the entity: Lead::getField() is false when the fields are not hydrated.
+        if (!array_key_exists($alias, $this->fieldModel->getFieldList(false, false))) {
             throw new \RuntimeException(sprintf('Company id field "%s" does not exist in the contact fields. Check "Company id field" in the +A Mirror settings.', $alias));
         }
 
         $company = $contact->getFieldValue($alias);
+        if (null === $company || false === $company) {
+            $company = $contact->getUpdatedFields()[$alias] ?? null;
+        }
 
         if (null === $company || '' === $company) {
             return null;
