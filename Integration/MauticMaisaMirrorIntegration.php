@@ -27,7 +27,7 @@ class MauticMaisaMirrorIntegration extends AbstractIntegration
     public const ICON = 'plugins/MauticMaisaMirrorBundle/Assets/img/mauticmaisamirror.png';
 
     /** Settings field => ajax action of its "Testar" button (Resources/js/contact-search-test.js). */
-    private const TEST_ACTIONS = ['contact_search_url' => 'testContactSearch', 'contact_send_event_url' => 'testContactSendEvent', 'contact_send_subevent_url' => 'testContactSendSubevent', 'contact_id_field_alias' => 'checkContactIdField'];
+    private const TEST_ACTIONS = ['contact_search_url' => 'testContactSearch', 'contact_send_event_url' => 'testContactSendEvent', 'contact_send_subevent_url' => 'testContactSendSubevent', 'contact_id_field_alias' => 'checkContactIdField', 'company_field_alias' => 'checkCompanyField'];
 
     public function getName(): string
     {
@@ -99,7 +99,7 @@ class MauticMaisaMirrorIntegration extends AbstractIntegration
         foreach (['header_name', 'contact_search_url', 'contact_send_event_url', 'contact_send_subevent_url', 'source_channel_prefix', 'company_field_alias', 'contact_id_field_alias'] as $field) {
             $options = ['data' => is_string($saved[$field] ?? null) ? $saved[$field] : null] + $text('mautic.maisamirror.settings.'.$field);
 
-            $check = 'contact_id_field_alias' === $field; // "Checar" button: same row as "Testar", own texts
+            $check = in_array($field, ['contact_id_field_alias', 'company_field_alias'], true); // "Checar" button: same row as "Testar", own texts
             if (isset(self::TEST_ACTIONS[$field])) {
                 // Resources/js/contact-search-test.js turns the input into the row: input, "Testar" button, status badge
                 $options['attr'] += [
@@ -114,7 +114,7 @@ class MauticMaisaMirrorIntegration extends AbstractIntegration
                 ];
             }
 
-            if ($check) {
+            if ('contact_id_field_alias' === $field) {
                 $options['attr']['title'] = $this->translator->trans('mautic.maisamirror.settings.contact_id_field_alias.tooltip');
             }
 

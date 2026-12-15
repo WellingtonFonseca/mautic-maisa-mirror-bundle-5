@@ -62,6 +62,23 @@ class AjaxController extends CommonAjaxController
         return new JsonResponse(['success' => 1, 'ok' => true, 'message' => '']);
     }
 
+    /**
+     * "Checar" of the Mirror id_company field: ok when the alias of the form (the default field when empty) is a contact field. No HTTP to the Mirror.
+     */
+    public function checkCompanyFieldAction(Request $request, CorePermissions $security, ContactSearchClient $client): JsonResponse
+    {
+        if (!$security->isGranted('plugin:plugins:manage')) {
+            return new JsonResponse(['success' => 0], Response::HTTP_FORBIDDEN);
+        }
+
+        $alias = $client->companyField(['company_field_alias' => (string) $request->request->get('alias', '')]);
+        if (!$client->contactFieldExists($alias)) {
+            return new JsonResponse(['success' => 1, 'ok' => false, 'message' => sprintf('Campo "%s" não existe nos campos do contato', $alias)]);
+        }
+
+        return new JsonResponse(['success' => 1, 'ok' => true, 'message' => '']);
+    }
+
     private function testUrl(Request $request, CorePermissions $security, ContactSearchClient $client, string $label, string $expectedType): JsonResponse
     {
         if (!$security->isGranted('plugin:plugins:manage')) {
