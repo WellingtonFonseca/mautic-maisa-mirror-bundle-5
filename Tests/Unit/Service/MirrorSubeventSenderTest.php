@@ -157,7 +157,7 @@ class MirrorSubeventSenderTest extends TestCase
         $this->sender($e)->send('wamid.S', 'delivered', '2026-12-11T14:00:00.250Z');
 
         $body = $this->posts[0][1];
-        $this->assertSame('evt-123', $body['eventId']);
+        $this->assertSame('evt-123', $body['event-id']);
         $this->assertSame('2026-12-11T14:00:00.250Z', $body['timestamp']);
     }
 
@@ -166,7 +166,7 @@ class MirrorSubeventSenderTest extends TestCase
         $this->sender($this->event(MirrorEventSender::CHANNEL_DIALOGHSM))->send('wamid.S', 'read');
 
         $body = $this->posts[0][1];
-        $this->assertArrayNotHasKey('eventId', $body);
+        $this->assertArrayNotHasKey('event-id', $body);
         $this->assertArrayNotHasKey('datetime', $body);
         $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/', $body['timestamp']);
     }
