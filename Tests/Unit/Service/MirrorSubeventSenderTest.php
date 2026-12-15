@@ -142,4 +142,54 @@ class MirrorSubeventSenderTest extends TestCase
         $this->assertSame('UNDELIVERED', $this->inserts[0]['message_status']);
         $this->assertSame([], $this->posts);
     }
+
+    public function testCampaignEmailParentEventTypeIsCampaignEmail(): void
+    {
+        $e = $this->event(MirrorEventSender::CHANNEL_EMAIL)->setEmailType('campaign');
+        $this->sender($e)->send('wamid.S', 'delivered', '2026-12-11T14:00:00.250Z');
+
+        $this->assertSame('campaign-email', $this->posts[0][1]['event']);
+    }
+
+    public function testSubeventSendsParentEventIdAndTimestampFromStatusTime(): void
+    {
+        $e = $this->event(MirrorEventSender::CHANNEL_EMAIL)->setEventId('evt-123');
+        $this->sender($e)->send('wamid.S', 'delivered', '2026-12-11T14:00:00.250Z');
+
+        $body = $this->posts[0][1];
+        $this->assertSame('evt-123', $body['eventId']);
+        $this->assertSame('2026-12-11T14:00:00.250Z', $body['timestamp']);
+    }
+
+    public function testTimestampIsNowWhenStatusTimeUnknownAndEventIdOmittedWhenMissing(): void
+    {
+        $this->sender($this->event(MirrorEventSender::CHANNEL_DIALOGHSM))->send('wamid.S', 'read');
+
+        $body = $this->posts[0][1];
+        $this->assertArrayNotHasKey('eventId', $body);
+        $this->assertArrayNotHasKey('datetime', $body);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/', $body['timestamp']);
+    }
+
+    public function testSmsSubeventSendsRequiredFieldsWithParentSendTime(): void
+    {
+        $e = $this->event(MirrorEventSender::CHANNEL_DIALOGHSM)->setEventDatetime('2026-12-11T13:00:00.000Z');
+        $this->sender($e)->send('sms:55', 'DELIVERED', '2026-12-11T14:00:00.250Z');
+
+        $body = $this->posts[0][1];
+        $this->assertSame('2026-12-11T13:00:00.000Z', $body['createdAt']);
+        $this->assertSame('2026-12-11T13:00:00.000Z', $body['sendAt']);
+        $this->assertSame('sms:55', $body['id']);
+        $this->assertSame('{}', $body['integrationResponse']);
+        $this->assertSame('{}', $body['uniqueArgs']);
+    }
+
+    public function testNonSmsSubeventDoesNotSendSmsOnlyFields(): void
+    {
+        $this->sender($this->event(MirrorEventSender::CHANNEL_DIALOGHSM))->send('wamid.S', 'delivered', '2026-12-11T14:00:00.250Z');
+
+        foreach (['createdAt', 'sendAt', 'id', 'integrationResponse', 'uniqueArgs'] as $k) {
+            $this->assertArrayNotHasKey($k, $this->posts[0][1]);
+        }
+    }
 }
