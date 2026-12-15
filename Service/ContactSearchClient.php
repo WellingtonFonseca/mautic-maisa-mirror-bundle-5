@@ -89,7 +89,7 @@ class ContactSearchClient
     }
 
     /**
-     * Why the alias cannot hold the Mirror contact id: 'missing' (not a contact field), 'fixed' (core field: email, phone, firstname...) or 'company' (same field as the company id). Null = usable.
+     * Why the alias cannot hold the Mirror contact id: 'missing' (not a contact field), 'fixed' (core field: email, phone, firstname...) 'company' (same field as the company id) or 'type' (not a text or number field). Null = usable.
      *
      * @param array<string, mixed>|null $keys
      */
@@ -104,6 +104,9 @@ class ContactSearchClient
         }
         if ($alias === $this->companyField($keys)) {
             return 'company';
+        }
+        if (!in_array($field->getType(), ['text', 'number'], true)) {
+            return 'type'; // boolean/date/select... cannot hold a positive integer id
         }
 
         return null;
@@ -128,6 +131,7 @@ class ContactSearchClient
                 'missing' => 'not a contact field',
                 'fixed'   => 'a core contact field (email, phone, name...) and cannot hold the Mirror id',
                 'company' => 'the same field as "Company id field"',
+                'type'    => 'not a text or number field and cannot hold the Mirror id',
             ][$problem]));
         }
 
