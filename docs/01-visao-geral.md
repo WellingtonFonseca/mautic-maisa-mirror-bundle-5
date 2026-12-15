@@ -22,6 +22,7 @@ grupo: Visão geral
 - Header Auth: valor do header. É um campo de senha; o olho mostra ou oculta o valor.
 - Contact Search, Contact Send Event e Contact Send Subevent: URLs completas dos endpoints.
 - Mirror id_company field: alias do campo do contato que guarda o id da empresa no Mirror. Vazio usa inst_id_company. Se o campo não existir nos contatos, o evento falha com mensagem clara.
+- Campo id do contato no Mirror: alias de um campo do contato que guarda o id do contato no Mirror. Preenchido com um número: a busca de contato é pulada. Vazio ou inválido: busca como antes e grava o id encontrado no campo. O botão Checar confere o alias. Se o campo não existir, o evento falha com mensagem clara.
 - Source channel prefix: texto digitado por você que identifica esta instância do Mautic no canal de origem do evento (instâncias diferentes podem usar o mesmo número).
 - Botão Testar (ao lado de Contact Search, Contact Send Event e Contact Send Subevent): chama a URL com `{"test": true}`, usando os valores da tela mesmo sem salvar. Mostra Sucesso se a resposta for 2xx; senão mostra o erro devolvido.
 - Pelo terminal: `php bin/console maisamirror:contact:search <id-do-contato>` consulta o Contact Search de um contato e imprime a resposta.
