@@ -150,15 +150,21 @@ class MirrorEventSender
      */
     private function fill(MirrorEvent $event, int $leadId, string $channel, ?array $emailBlock, ?array $smsBlock = null): void
     {
-        $lead = $this->leadModel->getEntity($leadId); // getEntity loads the custom fields (inst_id_company)
+        $lead = $this->leadModel->getEntity($leadId); // getEntity loads the custom fields (company id field)
         if (!$lead instanceof Lead) {
             $event->setStatus(MirrorEvent::STATUS_FAILED, 'contato do Mautic não encontrado');
 
             return;
         }
 
-        $company = $lead->getFieldValue('inst_id_company');
-        $company = is_numeric($company) ? (int) $company : $company;
+        try {
+            $company = $this->client->companyId($lead);
+        } catch (\RuntimeException $e) {
+            $event->setStatus(MirrorEvent::STATUS_FAILED, mb_substr($e->getMessage(), 0, 255));
+
+            return;
+        }
+
         $phone   = $lead->getFieldValue('phone');
         if (null !== $smsBlock) {
             $phone = $smsBlock['phone'] ?? $phone; // the number the SMS really went to

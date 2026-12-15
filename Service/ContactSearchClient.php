@@ -10,11 +10,13 @@ use MauticPlugin\MauticMaisaMirrorBundle\Integration\MauticMaisaMirrorIntegratio
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
- * Calls the Contact Search endpoint of the settings modal: POST {"dev": false, "company-id": <contact field inst_id_company>,
+ * Calls the Contact Search endpoint of the settings modal: POST {"dev": false, "company-id": <contact field set in "Company id field">,
  * "email": <contact email>}, with the Header Name / Header Auth pair as an extra header.
  */
 class ContactSearchClient
 {
+    public const DEFAULT_COMPANY_FIELD = 'inst_id_company';
+
     public function __construct(private IntegrationHelper $integrationHelper, private HttpClientInterface $httpClient)
     {
     }
@@ -28,7 +30,7 @@ class ContactSearchClient
     {
         $integration = $this->integrationHelper->getIntegrationObject(MauticMaisaMirrorIntegration::NAME);
         $keys        = $integration ? $integration->getKeys() : [];
-        $company     = $contact->getFieldValue('inst_id_company');
+        $company     = $this->companyId($contact, $keys);
 
         return $this->post(trim((string) ($keys['contact_search_url'] ?? '')), trim((string) ($keys['header_name'] ?? '')), (string) ($keys['header_auth'] ?? ''), [
             'dev'        => false,
@@ -57,6 +59,37 @@ class ContactSearchClient
         $integration = $this->integrationHelper->getIntegrationObject(MauticMaisaMirrorIntegration::NAME);
 
         return $integration && $integration->getIntegrationSettings()->getIsPublished();
+    }
+
+    /**
+     * The contact field (alias) that holds the Mirror company id: the "Company id field" setting, DEFAULT_COMPANY_FIELD when empty.
+     *
+     * @param array<string, mixed>|null $keys the saved keys (read from the integration when null)
+     */
+    public function companyField(?array $keys = null): string
+    {
+        $alias = trim((string) (($keys ?? $this->keys())['company_field_alias'] ?? ''));
+
+        return '' === $alias ? self::DEFAULT_COMPANY_FIELD : $alias;
+    }
+
+    /**
+     * Company id of the contact, read from the configured field. Null when the contact has no value.
+     *
+     * @param array<string, mixed>|null $keys
+     *
+     * @throws \RuntimeException when the configured alias is not a contact field (never guess another id)
+     */
+    public function companyId(Lead $contact, ?array $keys = null): int|string|null
+    {
+        $alias = $this->companyField($keys);
+        if (false === $contact->getField($alias)) {
+            throw new \RuntimeException(sprintf('Company id field "%s" does not exist in the contact fields. Check "Company id field" in the +A Mirror settings.', $alias));
+        }
+
+        $company = $contact->getFieldValue($alias);
+
+        return is_numeric($company) ? (int) $company : (null === $company || '' === $company ? null : (string) $company);
     }
 
     /**
