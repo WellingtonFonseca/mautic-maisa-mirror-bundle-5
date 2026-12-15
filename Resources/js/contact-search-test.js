@@ -60,7 +60,7 @@
                 type: 'POST',
                 dataType: 'json',
                 data: {
-                    url: $input.val(), alias: $input.val(), header_name: value('header_name'), header_auth: value('header_auth')
+                    url: $input.val(), alias: $input.val(), company_alias: value('company_field_alias'), header_name: value('header_name'), header_auth: value('header_auth')
                 },
                 success: function (response) {
                     // neutral = nothing to check (empty field): gray badge, no error

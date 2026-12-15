@@ -10,6 +10,7 @@ use MauticPlugin\MauticMaisaMirrorBundle\Service\ContactSearchClient;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Backs the "Testar" button of the Contact Search, Contact Send Event and Contact Send Subevent rows in the plugin's settings modal (Resources/js/contact-search-test.js), through core's
@@ -44,7 +45,7 @@ class AjaxController extends CommonAjaxController
     /**
      * "Checar" of the Mirror contact id field: ok when the alias of the form (saved or not) is a contact field, or empty (feature off). No HTTP to the Mirror.
      */
-    public function checkContactIdFieldAction(Request $request, CorePermissions $security, ContactSearchClient $client): JsonResponse
+    public function checkContactIdFieldAction(Request $request, CorePermissions $security, ContactSearchClient $client, TranslatorInterface $translator): JsonResponse
     {
         if (!$security->isGranted('plugin:plugins:manage')) {
             return new JsonResponse(['success' => 0], Response::HTTP_FORBIDDEN);
@@ -52,11 +53,12 @@ class AjaxController extends CommonAjaxController
 
         $alias = trim((string) $request->request->get('alias', ''));
         if ('' === $alias) {
-            return new JsonResponse(['success' => 1, 'ok' => false, 'neutral' => true, 'message' => 'empty: the contact is searched as usual']);
+            return new JsonResponse(['success' => 1, 'ok' => false, 'neutral' => true, 'message' => $translator->trans('mautic.maisamirror.settings.check.empty')]);
         }
 
-        if (!$client->contactFieldExists($alias)) {
-            return new JsonResponse(['success' => 1, 'ok' => false, 'message' => sprintf('Campo "%s" não existe nos campos do contato', $alias)]);
+        $problem = $client->contactIdFieldProblem($alias, ['company_field_alias' => (string) $request->request->get('company_alias', '')]);
+        if (null !== $problem) {
+            return new JsonResponse(['success' => 1, 'ok' => false, 'message' => $translator->trans('mautic.maisamirror.settings.check.contactid.'.$problem, ['%alias%' => $alias])]);
         }
 
         return new JsonResponse(['success' => 1, 'ok' => true, 'message' => '']);
@@ -65,7 +67,7 @@ class AjaxController extends CommonAjaxController
     /**
      * "Checar" of the Mirror id_company field: ok when the alias of the form (the default field when empty) is a contact field. No HTTP to the Mirror.
      */
-    public function checkCompanyFieldAction(Request $request, CorePermissions $security, ContactSearchClient $client): JsonResponse
+    public function checkCompanyFieldAction(Request $request, CorePermissions $security, ContactSearchClient $client, TranslatorInterface $translator): JsonResponse
     {
         if (!$security->isGranted('plugin:plugins:manage')) {
             return new JsonResponse(['success' => 0], Response::HTTP_FORBIDDEN);
@@ -73,7 +75,7 @@ class AjaxController extends CommonAjaxController
 
         $alias = $client->companyField(['company_field_alias' => (string) $request->request->get('alias', '')]);
         if (!$client->contactFieldExists($alias)) {
-            return new JsonResponse(['success' => 1, 'ok' => false, 'message' => sprintf('Campo "%s" não existe nos campos do contato', $alias)]);
+            return new JsonResponse(['success' => 1, 'ok' => false, 'message' => $translator->trans('mautic.maisamirror.settings.check.missing', ['%alias%' => $alias])]);
         }
 
         return new JsonResponse(['success' => 1, 'ok' => true, 'message' => '']);

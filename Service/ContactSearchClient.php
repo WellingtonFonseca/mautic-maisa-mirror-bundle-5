@@ -89,6 +89,27 @@ class ContactSearchClient
     }
 
     /**
+     * Why the alias cannot hold the Mirror contact id: 'missing' (not a contact field), 'fixed' (core field: email, phone, firstname...) or 'company' (same field as the company id). Null = usable.
+     *
+     * @param array<string, mixed>|null $keys
+     */
+    public function contactIdFieldProblem(string $alias, ?array $keys = null): ?string
+    {
+        if (!$this->contactFieldExists($alias)) {
+            return 'missing';
+        }
+        $field = $this->fieldModel->getRepository()->findOneBy(['alias' => $alias, 'object' => 'lead']);
+        if (null === $field || $field->isFixed()) {
+            return 'fixed';
+        }
+        if ($alias === $this->companyField($keys)) {
+            return 'company';
+        }
+
+        return null;
+    }
+
+    /**
      * The Mirror contact id already stored in the contact, read from the configured field. Null = search the contact (feature off, empty or not a positive integer).
      *
      * @param array<string, mixed>|null $keys
@@ -101,8 +122,13 @@ class ContactSearchClient
         if (null === $alias) {
             return null;
         }
-        if (!$this->contactFieldExists($alias)) {
-            throw new \RuntimeException(sprintf('Mirror contact id field "%s" does not exist in the contact fields. Check "Mirror contact id field" in the +A Mirror settings.', $alias));
+        $problem = $this->contactIdFieldProblem($alias, $keys);
+        if (null !== $problem) {
+            throw new \RuntimeException(sprintf('Mirror contact id field "%s" is %s. Check "Mirror contact id field" in the +A Mirror settings.', $alias, [
+                'missing' => 'not a contact field',
+                'fixed'   => 'a core contact field (email, phone, name...) and cannot hold the Mirror id',
+                'company' => 'the same field as "Company id field"',
+            ][$problem]));
         }
 
         $value = $contact->getFieldValue($alias);
@@ -110,6 +136,9 @@ class ContactSearchClient
             $value = $contact->getUpdatedFields()[$alias] ?? null;
         }
 
+        if (is_float($value) && floor($value) === $value) {
+            $value = (int) $value; // a Mautic "number" field loads as float (123.0)
+        }
         $value = is_int($value) || is_string($value) ? trim((string) $value) : '';
 
         return 1 === preg_match('/^\d+$/', $value) && (int) $value > 0 ? (int) $value : null;

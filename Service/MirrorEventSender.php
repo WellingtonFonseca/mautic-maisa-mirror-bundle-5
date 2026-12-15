@@ -148,8 +148,14 @@ class MirrorEventSender
         }
 
         try {
-            $this->leadModel->setFieldValues($lead, [$alias => $id], false);
-            $this->leadModel->saveEntity($lead);
+            // only when the field is empty or not a valid id: never overwrite real data
+            $current = $lead->getFieldValue($alias);
+            $current = is_float($current) && floor($current) === $current ? (int) $current : $current;
+            if ((is_int($current) || is_string($current)) && 1 === preg_match('/^\d+$/', trim((string) $current)) && (int) $current > 0) {
+                return;
+            }
+            // plain DBAL: a DB error must never close the entity manager shared with the worker
+            $this->em->getConnection()->update(MAUTIC_TABLE_PREFIX.'leads', [$alias => (string) $id], ['id' => (int) $lead->getId()]);
         } catch (\Throwable $e) {
             $this->logger->warning(sprintf('Mirror contact id write-back to "%s" failed for contact %d: %s', $alias, (int) $lead->getId(), $e->getMessage()));
         }
