@@ -60,7 +60,7 @@
                 type: 'POST',
                 dataType: 'json',
                 data: {
-                    url: $input.val(), header_name: value('header_name'), header_auth: value('header_auth')
+                    url: $input.val(), alias: $input.val(), header_name: value('header_name'), header_auth: value('header_auth')
                 },
                 success: function (response) {
                     var ok = !!(response && response.success && response.ok);

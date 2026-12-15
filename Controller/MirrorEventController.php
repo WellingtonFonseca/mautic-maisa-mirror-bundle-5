@@ -216,7 +216,8 @@ class MirrorEventController extends CommonController
         if (null === $event->getMirrorContactId()) {
             return [['date' => $event->getDateAdded(), 'stage' => 'search', 'status' => $event->getStatus(), 'reason' => $event->getReason(), 'request' => self::prettyJson($event->getSearchRequest()), 'response' => self::prettyJson($event->getSearchResponse() ?? $event->getResponse()), 'datetime' => null]];
         }
-        $steps[] = ['date' => $event->getDateAdded(), 'stage' => 'search', 'status' => MirrorEvent::STATUS_SENT, 'reason' => null, 'request' => self::prettyJson($event->getSearchRequest()), 'response' => self::prettyJson($event->getSearchResponse()), 'datetime' => null];
+        $skipped = true === (json_decode((string) $event->getSearchRequest(), true)['skipped'] ?? null); // contact id came from the Mautic field
+        $steps[] = ['date' => $event->getDateAdded(), 'stage' => 'search', 'status' => $skipped ? 'skipped' : MirrorEvent::STATUS_SENT, 'reason' => null, 'request' => self::prettyJson($event->getSearchRequest()), 'response' => self::prettyJson($event->getSearchResponse()), 'datetime' => null];
         $steps[] = ['date' => $event->getDateAdded(), 'stage' => 'registered', 'status' => $event->getStatus(), 'reason' => $event->getReason(), 'request' => self::prettyJson($event->getRequestBody()), 'response' => self::prettyJson($event->getResponse()), 'datetime' => $event->getEventDatetime()];
         // By stage rank, not by id: webhooks can arrive out of order (the sort is stable)
         $rank = str_starts_with($event->getWamid(), 'sms:') ? MirrorSubeventSender::SMS_STATUS_RANK : MirrorSubeventSender::STATUS_RANK;

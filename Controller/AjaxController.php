@@ -41,6 +41,27 @@ class AjaxController extends CommonAjaxController
         return $this->testUrl($request, $security, $client, 'Contact Send Subevent', 'ContactSubEvent');
     }
 
+    /**
+     * "Checar" of the Mirror contact id field: ok when the alias of the form (saved or not) is a contact field, or empty (feature off). No HTTP to the Mirror.
+     */
+    public function checkContactIdFieldAction(Request $request, CorePermissions $security, ContactSearchClient $client): JsonResponse
+    {
+        if (!$security->isGranted('plugin:plugins:manage')) {
+            return new JsonResponse(['success' => 0], Response::HTTP_FORBIDDEN);
+        }
+
+        $alias = trim((string) $request->request->get('alias', ''));
+        if ('' === $alias) {
+            return new JsonResponse(['success' => 1, 'ok' => true, 'message' => 'empty: the contact is searched as usual']);
+        }
+
+        if (!$client->contactFieldExists($alias)) {
+            return new JsonResponse(['success' => 1, 'ok' => false, 'message' => sprintf('Campo "%s" não existe nos campos do contato', $alias)]);
+        }
+
+        return new JsonResponse(['success' => 1, 'ok' => true, 'message' => '']);
+    }
+
     private function testUrl(Request $request, CorePermissions $security, ContactSearchClient $client, string $label, string $expectedType): JsonResponse
     {
         if (!$security->isGranted('plugin:plugins:manage')) {

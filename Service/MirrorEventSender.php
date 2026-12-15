@@ -139,6 +139,22 @@ class MirrorEventSender
         return null === $date ? null : \DateTimeImmutable::createFromInterface($date)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s.v\Z');
     }
 
+    /** Saves the id found by the search into the "Mirror contact id field" (when set). A failure never fails the event. */
+    private function writeBack(Lead $lead, int $id): void
+    {
+        $alias = $this->client->contactIdField();
+        if (null === $alias) {
+            return;
+        }
+
+        try {
+            $this->leadModel->setFieldValues($lead, [$alias => $id], false);
+            $this->leadModel->saveEntity($lead);
+        } catch (\Throwable $e) {
+            $this->logger->warning(sprintf('Mirror contact id write-back to "%s" failed for contact %d: %s', $alias, (int) $lead->getId(), $e->getMessage()));
+        }
+    }
+
     private function table(): string
     {
         return $this->em->getClassMetadata(MirrorEvent::class)->getTableName();
@@ -171,15 +187,35 @@ class MirrorEventSender
         }
         $event->setCompanyId(null === $company ? null : (string) $company)->setPhone(is_string($phone) && '' !== $phone ? $phone : null);
 
-        $searchBody = ['dev' => false, 'company-id' => $company, 'email' => $lead->getEmail()];
-        $search     = $this->client->postToSetting('contact_search_url', $searchBody, 'Contact Search');
-        $event->setSearch(json_encode($searchBody, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $search['body']);
-        $data   = json_decode($search['body'], true);
-        $id     = is_array($data) ? ($data['contacts'][0]['id'] ?? null) : null;
-        if ($search['status'] < 200 || $search['status'] >= 300 || !is_numeric($id)) {
-            $event->setStatus(MirrorEvent::STATUS_FAILED, 200 <= $search['status'] && $search['status'] < 300 ? 'contato não encontrado' : 'busca de contato: HTTP '.$search['status']);
+        try {
+            $known = $this->client->mirrorContactId($lead); // the id already stored in the Mautic contact field (setting "Mirror contact id field")
+        } catch (\RuntimeException $e) {
+            $event->setStatus(MirrorEvent::STATUS_FAILED, mb_substr($e->getMessage(), 0, 255));
 
             return;
+        }
+
+        $json = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES;
+        if (null !== $known) {
+            // Contact Search skipped: the step shows what Mautic holds
+            $alias = (string) $this->client->contactIdField();
+            $event->setSearch(
+                json_encode(['skipped' => true, 'source' => 'mautic-contact-field', 'field' => $alias], $json),
+                json_encode(['field' => $alias, 'value' => $lead->getFieldValue($alias), 'contact-id' => $known, 'mautic-contact-id' => $lead->getId()], $json)
+            );
+            $id = $known;
+        } else {
+            $searchBody = ['dev' => false, 'company-id' => $company, 'email' => $lead->getEmail()];
+            $search     = $this->client->postToSetting('contact_search_url', $searchBody, 'Contact Search');
+            $event->setSearch(json_encode($searchBody, $json), $search['body']);
+            $data   = json_decode($search['body'], true);
+            $id     = is_array($data) ? ($data['contacts'][0]['id'] ?? null) : null;
+            if ($search['status'] < 200 || $search['status'] >= 300 || !is_numeric($id)) {
+                $event->setStatus(MirrorEvent::STATUS_FAILED, 200 <= $search['status'] && $search['status'] < 300 ? 'contato não encontrado' : 'busca de contato: HTTP '.$search['status']);
+
+                return;
+            }
+            $this->writeBack($lead, (int) $id);
         }
         $event->setMirrorContactId((int) $id);
 

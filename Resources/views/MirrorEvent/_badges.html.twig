@@ -9,5 +9,5 @@
     <span class="mp-badge {{ stageColors[step.stage]|default('badge-gray') }}">{{ ('mautic.maisamirror.events.stage.' ~ step.stage)|trans }}</span>
 {% endif %}
 {% if only|default('') != 'stage' %}
-    <span class="mp-badge {{ step.status == 'sent' ? 'badge-green' : (step.status == 'pending' ? 'badge-gray' : 'badge-red') }}"{% if step.reason %} title="{{ step.reason }}"{% endif %}>{{ ('mautic.maisamirror.events.step.' ~ step.status)|trans }}</span>
+    <span class="mp-badge {{ step.status == 'sent' ? 'badge-green' : (step.status in ['pending', 'skipped'] ? 'badge-gray' : 'badge-red') }}"{% if step.reason %} title="{{ step.reason }}"{% endif %}>{{ ('mautic.maisamirror.events.step.' ~ step.status)|trans }}</span>
 {% endif %}

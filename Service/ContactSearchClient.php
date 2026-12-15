@@ -74,6 +74,49 @@ class ContactSearchClient
         return '' === $alias ? self::DEFAULT_COMPANY_FIELD : $alias;
     }
 
+    /** The contact field (alias) that holds the Mirror contact id: the "Mirror contact id field" setting; null when empty (feature off). */
+    public function contactIdField(?array $keys = null): ?string
+    {
+        $alias = trim((string) (($keys ?? $this->keys())['contact_id_field_alias'] ?? ''));
+
+        return '' === $alias ? null : $alias;
+    }
+
+    /** The alias is a contact field. Validated against the field list, not the entity (Lead::getField() is false when not hydrated). */
+    public function contactFieldExists(string $alias): bool
+    {
+        return array_key_exists($alias, $this->fieldModel->getFieldList(false, false));
+    }
+
+    /**
+     * The Mirror contact id already stored in the contact, read from the configured field. Null = search the contact (feature off, empty or not a positive integer).
+     *
+     * @param array<string, mixed>|null $keys
+     *
+     * @throws \RuntimeException when the configured alias is not a contact field
+     */
+    public function mirrorContactId(Lead $contact, ?array $keys = null): ?int
+    {
+        $alias = $this->contactIdField($keys);
+        if (null === $alias) {
+            return null;
+        }
+        if (!$this->contactFieldExists($alias)) {
+            throw new \RuntimeException(sprintf('Mirror contact id field "%s" does not exist in the contact fields. Check "Mirror contact id field" in the +A Mirror settings.', $alias));
+        }
+
+        $value = $contact->getFieldValue($alias);
+        if (null === $value || false === $value) {
+            $value = $contact->getUpdatedFields()[$alias] ?? null;
+        }
+
+        if ((is_int($value) || is_string($value)) && 1 === preg_match('/^\d+$/', trim((string) $value)) && (int) trim((string) $value) > 0) {
+            return (int) trim((string) $value);
+        }
+
+        return null;
+    }
+
     /**
      * Company id of the contact, read from the configured field. Null when the contact has no value.
      *
@@ -85,7 +128,7 @@ class ContactSearchClient
     {
         $alias = $this->companyField($keys);
         // Validate against the contact field list, not the entity: Lead::getField() is false when the fields are not hydrated.
-        if (!array_key_exists($alias, $this->fieldModel->getFieldList(false, false))) {
+        if (!$this->contactFieldExists($alias)) {
             throw new \RuntimeException(sprintf('Company id field "%s" does not exist in the contact fields. Check "Company id field" in the +A Mirror settings.', $alias));
         }
 

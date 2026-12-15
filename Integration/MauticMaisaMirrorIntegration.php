@@ -27,7 +27,7 @@ class MauticMaisaMirrorIntegration extends AbstractIntegration
     public const ICON = 'plugins/MauticMaisaMirrorBundle/Assets/img/mauticmaisamirror.png';
 
     /** Settings field => ajax action of its "Testar" button (Resources/js/contact-search-test.js). */
-    private const TEST_ACTIONS = ['contact_search_url' => 'testContactSearch', 'contact_send_event_url' => 'testContactSendEvent', 'contact_send_subevent_url' => 'testContactSendSubevent'];
+    private const TEST_ACTIONS = ['contact_search_url' => 'testContactSearch', 'contact_send_event_url' => 'testContactSendEvent', 'contact_send_subevent_url' => 'testContactSendSubevent', 'contact_id_field_alias' => 'checkContactIdField'];
 
     public function getName(): string
     {
@@ -71,6 +71,7 @@ class MauticMaisaMirrorIntegration extends AbstractIntegration
             'contact_send_subevent_url' => 'mautic.maisamirror.settings.contact_send_subevent_url',
             'source_channel_prefix'  => 'mautic.maisamirror.settings.source_channel_prefix',
             'company_field_alias'    => 'mautic.maisamirror.settings.company_field_alias',
+            'contact_id_field_alias' => 'mautic.maisamirror.settings.contact_id_field_alias',
         ];
     }
 
@@ -95,20 +96,25 @@ class MauticMaisaMirrorIntegration extends AbstractIntegration
             'attr'       => ['class' => 'form-control', 'autocomplete' => 'off'],
         ];
 
-        foreach (['header_name', 'contact_search_url', 'contact_send_event_url', 'contact_send_subevent_url', 'source_channel_prefix', 'company_field_alias'] as $field) {
+        foreach (['header_name', 'contact_search_url', 'contact_send_event_url', 'contact_send_subevent_url', 'source_channel_prefix', 'company_field_alias', 'contact_id_field_alias'] as $field) {
             $options = ['data' => is_string($saved[$field] ?? null) ? $saved[$field] : null] + $text('mautic.maisamirror.settings.'.$field);
 
+            $check = 'contact_id_field_alias' === $field; // "Checar" button: same row as "Testar", own texts
             if (isset(self::TEST_ACTIONS[$field])) {
                 // Resources/js/contact-search-test.js turns the input into the row: input, "Testar" button, status badge
                 $options['attr'] += [
                     'data-onload-callback' => 'maisaMirrorContactSearchTest',
                     'data-test-action'     => self::TEST_ACTIONS[$field],
-                    'data-text-button'     => $this->translator->trans('mautic.maisamirror.settings.test.button'),
-                    'data-text-testing'    => $this->translator->trans('mautic.maisamirror.settings.test.testing'),
+                    'data-text-button'     => $this->translator->trans($check ? 'mautic.maisamirror.settings.check.button' : 'mautic.maisamirror.settings.test.button'),
+                    'data-text-testing'    => $this->translator->trans($check ? 'mautic.maisamirror.settings.check.checking' : 'mautic.maisamirror.settings.test.testing'),
                     'data-text-error'      => $this->translator->trans('mautic.maisamirror.settings.test.error'),
                     'data-text-failed'     => $this->translator->trans('mautic.maisamirror.settings.test.failed'),
-                    'data-text-success'    => $this->translator->trans('mautic.maisamirror.settings.test.success'),
+                    'data-text-success'    => $this->translator->trans($check ? 'mautic.maisamirror.settings.check.exists' : 'mautic.maisamirror.settings.test.success'),
                 ];
+            }
+
+            if ($check) {
+                $options['attr']['title'] = $this->translator->trans('mautic.maisamirror.settings.contact_id_field_alias.tooltip');
             }
 
             if ('company_field_alias' === $field) {
