@@ -110,11 +110,9 @@ class ContactSearchClient
             $value = $contact->getUpdatedFields()[$alias] ?? null;
         }
 
-        if ((is_int($value) || is_string($value)) && 1 === preg_match('/^\d+$/', trim((string) $value)) && (int) trim((string) $value) > 0) {
-            return (int) trim((string) $value);
-        }
+        $value = is_int($value) || is_string($value) ? trim((string) $value) : '';
 
-        return null;
+        return 1 === preg_match('/^\d+$/', $value) && (int) $value > 0 ? (int) $value : null;
     }
 
     /**
