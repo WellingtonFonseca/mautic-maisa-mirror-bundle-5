@@ -21,6 +21,7 @@ grupo: Visão geral
 - Header Name: nome do header que leva a autenticação.
 - Header Auth: valor do header. É um campo de senha; o olho mostra ou oculta o valor.
 - Contact Search, Contact Send Event e Contact Send Subevent: URLs completas dos endpoints.
+- Mirror id_company field: alias do campo do contato que guarda o id da empresa no Mirror. Vazio usa inst_id_company. Se o campo não existir nos contatos, o evento falha com mensagem clara.
 - Source channel prefix: texto digitado por você que identifica esta instância do Mautic no canal de origem do evento (instâncias diferentes podem usar o mesmo número).
 - Botão Testar (ao lado de Contact Search, Contact Send Event e Contact Send Subevent): chama a URL com `{"test": true}`, usando os valores da tela mesmo sem salvar. Mostra Sucesso se a resposta for 2xx; senão mostra o erro devolvido.
 - Pelo terminal: `php bin/console maisamirror:contact:search <id-do-contato>` consulta o Contact Search de um contato e imprime a resposta.
@@ -28,7 +29,7 @@ grupo: Visão geral
 ## 4. Eventos enviados ao Mirror {#eventos}
 
 - Cada mensagem do DialogHSM (WhatsApp) enviada pelo Mautic, de campanha, disparo ou envio direto, vira um evento no Mirror.
-- O plugin busca o contato no Contact Search (pelo inst_id_company e pelo e-mail) e envia o evento ao Contact Send Event, com o telefone do contato no Mautic e o texto enviado.
+- O plugin busca o contato no Contact Search (pelo id da empresa e pelo e-mail) e envia o evento ao Contact Send Event, com o telefone do contato no Mautic e o texto enviado.
 - Abra o menu +A Mirror > Eventos para ver a lista: data, contato, telefone, canal de origem, mensagem e status (Enviado, Pendente ou Falhou). Há filtro por data e por canal (Todos, WhatsApp ou E-mail); uma etiqueta em cada linha mostra o canal.
 - Contato não encontrado no Mirror: o status fica Falhou com o motivo "contato não encontrado".
 - Cada mudança de status da mensagem (enviado, entregue, lido ou falhou) é enviada ao Contact Send Subevent como subevento. Respostas e cliques em botões não são enviados.

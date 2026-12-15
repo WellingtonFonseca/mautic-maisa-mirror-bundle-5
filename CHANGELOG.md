@@ -2,6 +2,10 @@
 
 Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD` e uma linha `- ` por mudança (a tela do plugin lê este arquivo).
 
+## 2026-12-15
+- Nova opção nas configurações do +A Mirror: Mirror id_company field, onde você informa o alias do campo do contato que guarda o id da empresa (vazio usa inst_id_company). Se o campo não existir, o evento falha com uma mensagem clara
+- O botão Testar das URLs agora confere o tipo da resposta e avisa quando a URL foi colada no campo errado
+
 ## 2026-12-14
 <!-- v0.15.0 -->
 - O email enviado ao Mirror agora leva o tipo (emailType): campaign para envios de segmento (disparo único) e transactional para os demais (inclui email de template enviado por ação de campanha, envio direto e API)
