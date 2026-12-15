@@ -100,7 +100,7 @@ class MirrorSubeventSender
             // The Mirror now requires the parent event id and a timestamp (status datetime; now when unknown)
             $timestamp = $datetime ?? (new \DateTime('now', new \DateTimeZone('UTC')))->format('Y-m-d\TH:i:s.v\Z');
             if (null !== $event->getEventId()) {
-                $body['eventId'] = $event->getEventId();
+                $body['event-id'] = $event->getEventId();
             }
             $body['timestamp'] = $timestamp;
             if ($isSms) {
