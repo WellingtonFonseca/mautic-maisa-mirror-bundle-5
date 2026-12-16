@@ -21,6 +21,9 @@ class SmsStatusSubscriber implements EventSubscriberInterface
 {
     private const EVENT = 'mautic.infobip.sms_status_changed';
 
+    /** Send source of an SMS the n8n workflow sent through the Infobip API (n8n registers that event itself): parent and subevents are skipped. Not 'n8n-dispatch' (the infobip step), which the Mirror registers. */
+    private const SKIP_SOURCE = 'n8n';
+
     public function __construct(
         private ContactSearchClient $client,
         private MessageBusInterface $bus,
@@ -36,6 +39,9 @@ class SmsStatusSubscriber implements EventSubscriberInterface
     public function onStatusChanged(object $event): void
     {
         try {
+            if (self::SKIP_SOURCE === $event->getSend()?->getSource()) {
+                return;
+            }
             if ('send' !== $event->getSource()) {
                 $this->queueSubevent($event);
 

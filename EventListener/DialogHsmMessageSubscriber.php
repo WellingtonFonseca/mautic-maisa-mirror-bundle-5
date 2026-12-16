@@ -18,6 +18,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
 class DialogHsmMessageSubscriber implements EventSubscriberInterface
 {
     private const MESSAGE  = 'MauticPlugin\\DialogHSMBundle\\Message\\SendWhatsAppMessage';
+    /** Fired by n8n-dispatch after a direct (non-worker) DialogHSM send was accepted: subject = the SendWhatsAppMessage, arguments wamid, logId. A plain string: no n8n-dispatch class. */
+    private const DIRECT_EVENT = 'dialoghsm.direct_send_handled';
     private const BATCH   = 'MauticPlugin\\DialogHSMBundle\\Message\\SendWhatsAppDirectBatchMessage';
 
     public function __construct(
@@ -29,7 +31,24 @@ class DialogHsmMessageSubscriber implements EventSubscriberInterface
 
     public static function getSubscribedEvents(): array
     {
-        return [WorkerMessageHandledEvent::class => 'onHandled'];
+        return [
+            WorkerMessageHandledEvent::class => 'onHandled',
+            self::DIRECT_EVENT               => 'onDirectSend',
+        ];
+    }
+
+    public function onDirectSend(object $event): void
+    {
+        try {
+            $item = $event->getSubject();
+            if (!is_object($item) || self::MESSAGE !== $item::class || !$this->client->isPublished()) {
+                return;
+            }
+            $logId = $event->hasArgument('logId') ? $event->getArgument('logId') : null;
+            $this->bus->dispatch(new MirrorHsmMessage((int) $item->leadId, $logId ?? $item->queueLogId, $item->templateName, $item->apiKey, $item->baseUrl, $item->payloadData));
+        } catch (\Throwable $e) {
+            $this->logger->error('MauticMaisaMirror: could not queue the direct send event', ['error' => $e->getMessage()]);
+        }
     }
 
     public function onHandled(WorkerMessageHandledEvent $event): void

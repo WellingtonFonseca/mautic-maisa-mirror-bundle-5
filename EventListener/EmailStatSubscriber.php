@@ -23,6 +23,9 @@ class EmailStatSubscriber implements EventSubscriberInterface
 {
     public const DELAY_MS = 120000;
 
+    /** Stat source n8n-dispatch gives to an email its n8n workflow sends (n8n registers that event itself): the Mirror skips it. A plain string, no n8n-dispatch class. */
+    public const SKIP_SOURCE = 'n8n-dispatch';
+
     /** @var array<int, true> spl_object_id of the stats that were new at PRE_SAVE (a new Stat has id 0 or null) */
     private array $new = [];
 
@@ -44,7 +47,7 @@ class EmailStatSubscriber implements EventSubscriberInterface
     public function onPreSave(EmailStatEvent $event): void
     {
         foreach ($event->getStats() as $stat) {
-            if (!$stat->getId() && null !== $stat->getLead()) {
+            if (!$stat->getId() && null !== $stat->getLead() && self::SKIP_SOURCE !== $stat->getSource()) {
                 $this->new[spl_object_id($stat)] = true;
             }
         }

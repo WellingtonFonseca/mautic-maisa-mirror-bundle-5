@@ -6,6 +6,7 @@ namespace MauticPlugin\MauticMaisaMirrorBundle\MessageHandler;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Mautic\EmailBundle\Entity\Stat;
+use MauticPlugin\MauticMaisaMirrorBundle\EventListener\EmailStatSubscriber;
 use MauticPlugin\MauticMaisaMirrorBundle\Message\MirrorEmailMessage;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\EmailMessageRenderer;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\MirrorEventSender;
@@ -28,7 +29,9 @@ class MirrorEmailMessageHandler
     {
         // No catch: an error before the claim must reach the messenger retry_strategy. MirrorEventSender::send() catches the ones after its claim.
         $stat = $this->em->getRepository(Stat::class)->find($message->statId);
-        if (!$stat instanceof Stat || $stat->isFailed() || null === $stat->getLead() || '' === (string) $stat->getTrackingHash()) {
+        if (!$stat instanceof Stat || $stat->isFailed() || null === $stat->getLead() || '' === (string) $stat->getTrackingHash()
+            // Queued before the subscriber skipped this source (deploy order): n8n registers these itself
+            || EmailStatSubscriber::SKIP_SOURCE === $stat->getSource()) {
             return;
         }
 

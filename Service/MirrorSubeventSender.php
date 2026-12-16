@@ -30,7 +30,7 @@ class MirrorSubeventSender
      * Tested on 2026-12-11 against the real subevent route, with the event of a Mautic email (message-id "email:<hash>", contact 367):
      *  - sent / delivered / read / opened: the status maps, but the Mirror answers HTTP 400 "Parent event not found" (also 2 min after the event, also with "channel": "email").
      *  - Before the n8n fix: opened / click / bounce / unsubscribe / processed were "não mapeado"; after it, HTTP 400 "Parent event not found" too.
-     * Probably transactional emails (sent one by one, like ours) have no subevents in the Mirror, only campaign emails do. Ask the Mirror before enabling.
+     * Probably transactional emails (sent one by one, like ours) have no subevents in the Mirror, only campaign emails do. Ask the Mirror before enabling. When enabled: skip stats with source 'n8n-dispatch' (EmailStatSubscriber::SKIP_SOURCE), n8n registers those itself.
      * The n8n route reads "email:" in the message-id as channel email and maps these lower-case names to its types.
      */
     public const EMAIL_STATUS_MAP = ['sent' => 'sent', 'delivered' => 'delivered', 'opened' => 'opened', 'clicked' => 'clicked', 'bounced' => 'bounced', 'unsubscribed' => 'unsubscribed'];
