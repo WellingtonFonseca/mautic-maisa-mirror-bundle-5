@@ -48,7 +48,9 @@ class QueueDrainSubscriber implements EventSubscriberInterface
         }
 
         try {
-            $settings = $this->integrationHelper->getIntegrationObject(MauticMaisaMirrorIntegration::NAME)?->getIntegrationSettings();
+            // getIntegrationObject() returns false when the plugin is not installed.
+            $integration = $this->integrationHelper->getIntegrationObject(MauticMaisaMirrorIntegration::NAME);
+            $settings = $integration ? $integration->getIntegrationSettings() : null;
             if (!$settings || !$settings->getIsPublished()) {
                 return;
             }

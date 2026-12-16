@@ -14,9 +14,9 @@ class QueueDrainLock
 {
     private string $table;
 
-    public function __construct(private Connection $connection, string $tablePrefix = '')
+    public function __construct(private Connection $connection, ?string $tablePrefix = null)
     {
-        $this->table = $tablePrefix.'maisa_mirror_drain_lock';
+        $this->table = (string) $tablePrefix.'maisa_mirror_drain_lock';
     }
 
     private bool $ready = false;
