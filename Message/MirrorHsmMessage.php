@@ -19,6 +19,7 @@ final class MirrorHsmMessage
         public readonly string $apiKey,
         public readonly string $baseUrl,
         public readonly array $payloadData,
+        public readonly ?string $wamid = null,
     ) {
     }
 }

@@ -32,8 +32,10 @@ class MirrorHsmMessageHandler
         // No catch: an error before the claim must reach the messenger retry_strategy. MirrorEventSender::send() catches the ones after its claim.
         $repo = $this->em->getRepository(self::LOG);
         // queueLogId can be a UUID string: only a numeric one is a row id
-        $log  = null !== $message->queueLogId && ctype_digit((string) $message->queueLogId) ? $repo->find((int) $message->queueLogId) : null;
-        $log ??= $repo->findOneBy(['leadId' => $message->leadId, 'templateName' => $message->templateName], ['id' => 'DESC']);
+        $log  = null !== $message->wamid && '' !== $message->wamid ? $repo->findOneBy(['wamid' => $message->wamid], ['id' => 'DESC']) : null;
+        $log ??= null !== $message->queueLogId && ctype_digit((string) $message->queueLogId) ? $repo->find((int) $message->queueLogId) : null;
+        // a wamid that matches no log never falls back to the newest log of the lead
+        $log ??= null !== $message->wamid ? null : $repo->findOneBy(['leadId' => $message->leadId, 'templateName' => $message->templateName], ['id' => 'DESC']);
         if (null === $log) {
             return;
         }
