@@ -2,6 +2,9 @@
 
 Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD` e uma linha `- ` por mudança (a tela do plugin lê este arquivo).
 
+## 2026-12-16
+- A fila do Mirror agora é processada junto com os crons padrão do Mautic (segmentos e campanhas), sem precisar criar um cron novo. Só roda quando a integração está ativa e apenas um processamento por vez
+
 ## 2026-12-15
 <!-- v0.16.0 -->
 <!-- v0.17.0 -->
