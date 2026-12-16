@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Mautic\CoreBundle\DependencyInjection\MauticCoreExtension;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
+use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
+
 return function (ContainerConfigurator $configurator): void {
     $services = $configurator->services()
         ->defaults()
@@ -16,6 +18,14 @@ return function (ContainerConfigurator $configurator): void {
     // Mautic Integration is, so autowiring does not load it.
     $services->load('MauticPlugin\\MauticMaisaMirrorBundle\\', '../')
         ->exclude('../{'.implode(',', array_merge(MauticCoreExtension::DEFAULT_EXCLUDES, ['Integration/MauticMaisaMirrorIntegration.php', 'Message/'])).'}');
+
+    // Plain string arguments cannot be autowired.
+    $services->set(MauticPlugin\MauticMaisaMirrorBundle\Service\QueueDrainLock::class)
+        ->args([service('doctrine.dbal.default_connection'), '%mautic.db_table_prefix%']);
+    $services->set(MauticPlugin\MauticMaisaMirrorBundle\Command\QueueDrainCommand::class)
+        ->args([service(MauticPlugin\MauticMaisaMirrorBundle\Service\QueueDrainLock::class), '%kernel.project_dir%']);
+    $services->set(MauticPlugin\MauticMaisaMirrorBundle\EventListener\QueueDrainSubscriber::class)
+        ->args([service(MauticPlugin\MauticMaisaMirrorBundle\Service\QueueDrainLock::class), service(Psr\Log\LoggerInterface::class), '%kernel.project_dir%']);
 
     // Watches the DialogHSM log rows (class checked inside); the flush hooks need the explicit tags.
     $services->set(MauticPlugin\MauticMaisaMirrorBundle\EventListener\DialogHsmStatusListener::class)
