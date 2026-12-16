@@ -19,8 +19,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
 class DialogHsmMessageSubscriber implements EventSubscriberInterface
 {
     private const MESSAGE  = 'MauticPlugin\\DialogHSMBundle\\Message\\SendWhatsAppMessage';
-    /** Fired by n8n-dispatch after a direct (non-worker) DialogHSM send was accepted: GenericEvent (subject HsmSendRequest) with arguments contact_id, wamid, template. A plain string: no n8n-dispatch class. */
-    private const DIRECT_EVENT = 'dialoghsm.direct_send_handled';
+    /** Fired by n8n-dispatch (N8nDispatchEvents::ON_PROVIDER_HSM_SENT) after a direct (non-worker) DialogHSM send was accepted: GenericEvent (subject HsmSendRequest) with arguments contact_id, wamid, template, number_id, log_id, resend. A plain string: no n8n-dispatch class. */
+    private const DIRECT_EVENT = 'mautic.n8ndispatch.on_provider_hsm_sent';
     private const BATCH   = 'MauticPlugin\\DialogHSMBundle\\Message\\SendWhatsAppDirectBatchMessage';
 
     public function __construct(
@@ -47,12 +47,31 @@ class DialogHsmMessageSubscriber implements EventSubscriberInterface
             $contactId = $event->hasArgument('contact_id') ? (int) $event->getArgument('contact_id') : 0;
             $wamid     = $event->hasArgument('wamid') ? (string) $event->getArgument('wamid') : '';
             $template  = $event->hasArgument('template') ? (string) $event->getArgument('template') : '';
+            if ($contactId > 0 && '' === $wamid && $event->hasArgument('wamid')) {
+                $this->logger->info('MauticMaisaMirror: direct send event without wamid, nothing to mirror', ['contact' => $contactId]);
+
+                return;
+            }
             if ($contactId <= 0 || '' === $wamid || '' === $template) {
                 $this->logger->warning('MauticMaisaMirror: direct send event ignored, contract mismatch (needs GenericEvent with contact_id, wamid, template)', ['event' => $event::class]);
 
                 return;
             }
-            $this->bus->dispatch(new MirrorHsmMessage($contactId, null, $template, '', '', [], $wamid));
+            $numberId = $event->hasArgument('number_id') ? (int) $event->getArgument('number_id') : 0;
+            $logId    = $event->hasArgument('log_id') && null !== $event->getArgument('log_id') ? $event->getArgument('log_id') : null;
+            // payload as the worker path has it (language + vars), read from the event subject (HsmSendRequest; duck-typed: no n8n-dispatch class)
+            $subject  = $event->getSubject();
+            $payload  = [];
+            if (is_object($subject) && isset($subject->language, $subject->variables) && is_array($subject->variables)) {
+                $payload = ['language' => (string) $subject->language];
+                if ([] !== $subject->variables) {
+                    $payload['vars'] = implode(',', array_keys($subject->variables));
+                    foreach ($subject->variables as $number => $value) {
+                        $payload[(string) $number] = (string) $value;
+                    }
+                }
+            }
+            $this->bus->dispatch(new MirrorHsmMessage($contactId, $logId, $template, '', '', $payload, $wamid, $numberId > 0 ? $numberId : null));
         } catch (\Throwable $e) {
             $this->logger->error('MauticMaisaMirror: could not queue the direct send event', ['error' => $e->getMessage()]);
         }

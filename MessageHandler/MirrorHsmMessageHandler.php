@@ -18,6 +18,7 @@ class MirrorHsmMessageHandler
 {
     private const LOG      = 'MauticPlugin\\DialogHSMBundle\\Entity\\MessageLog';
     // A wamid exists once the message was accepted; delivered/read mean it was sent too. Not these:
+    private const NUMBER   = 'MauticPlugin\\DialogHSMBundle\\Entity\\WhatsAppNumber';
     private const EXCLUDED = ['failed', 'dlq', 'invalid', 'queued'];
 
     public function __construct(
@@ -45,7 +46,16 @@ class MirrorHsmMessageHandler
             return;
         }
 
-        $text = $this->renderer->render($message->apiKey, $message->baseUrl, $message->templateName, $message->payloadData);
+        $apiKey  = $message->apiKey;
+        $baseUrl = $message->baseUrl;
+        // direct send (n8n-dispatch): the message carries no credentials, only the number id; DialogHSM stays optional (class name as string)
+        if ('' === $apiKey && null !== $message->numberId && class_exists(self::NUMBER)) {
+            $number = $this->em->getRepository(self::NUMBER)->find($message->numberId);
+            $apiKey  = (string) $number?->getApiKey();
+            $baseUrl = (string) $number?->getBaseUrl();
+        }
+
+        $text = $this->renderer->render($apiKey, $baseUrl, $message->templateName, $message->payloadData);
         $this->sender->send($message->leadId, (string) $log->getWamid(), $text, MirrorEventSender::CHANNEL_DIALOGHSM, null, $log->getDateSent());
     }
 }
