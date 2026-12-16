@@ -58,7 +58,6 @@ class DialogHsmMessageSubscriber implements EventSubscriberInterface
                 return;
             }
             $numberId = $event->hasArgument('number_id') ? (int) $event->getArgument('number_id') : 0;
-            $logId    = $event->hasArgument('log_id') && null !== $event->getArgument('log_id') ? $event->getArgument('log_id') : null;
             // payload as the worker path has it (language + vars), read from the event subject (HsmSendRequest; duck-typed: no n8n-dispatch class)
             $subject  = $event->getSubject();
             $payload  = [];
@@ -71,7 +70,7 @@ class DialogHsmMessageSubscriber implements EventSubscriberInterface
                     }
                 }
             }
-            $this->bus->dispatch(new MirrorHsmMessage($contactId, $logId, $template, '', '', $payload, $wamid, $numberId > 0 ? $numberId : null));
+            $this->bus->dispatch(new MirrorHsmMessage($contactId, null, $template, '', '', $payload, $wamid, $numberId > 0 ? $numberId : null));
         } catch (\Throwable $e) {
             $this->logger->error('MauticMaisaMirror: could not queue the direct send event', ['error' => $e->getMessage()]);
         }

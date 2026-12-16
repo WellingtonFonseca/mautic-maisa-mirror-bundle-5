@@ -15,6 +15,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 class HsmMessageRenderer
 {
     private const RESOLVER = 'MauticPlugin\\DialogHSMBundle\\Service\\TemplateCategoryResolver';
+    private const INTEGRATION = 'MauticPlugin\\DialogHSMBundle\\Integration\\DialogHSMIntegration';
+    private const DEFAULT_BASE_URL = 'https://waba-v2.360dialog.io/messages';
 
     public function __construct(#[Autowire(service: 'service_container')] private ContainerInterface $container)
     {
@@ -29,7 +31,7 @@ class HsmMessageRenderer
             $resolver = $this->container->has(self::RESOLVER) ? $this->container->get(self::RESOLVER) : null;
             $payload  = self::flat($payloadData);
             $language = '' !== (string) ($payload['language'] ?? '') ? (string) $payload['language'] : 'pt_BR';
-            $lookup   = $resolver?->findTemplate($apiKey, $baseUrl, $templateName, $language);
+            $lookup   = $resolver?->findTemplate($apiKey, $this->baseUrlOf($baseUrl), $templateName, $language);
             $template = $lookup?->definition;
             if (null === $template || null === $template->bodyText) {
                 return $templateName;
@@ -51,6 +53,27 @@ class HsmMessageRenderer
         } catch (\Throwable) {
             return $templateName;
         }
+    }
+
+    /**
+     * Same fallback as n8n-dispatch DialogHsmGateway::baseUrlOf: the number's own, then the integration base_url, then the 360dialog default.
+     */
+    private function baseUrlOf(string $own): string
+    {
+        $own = rtrim($own, '/');
+        if ('' !== $own) {
+            return $own;
+        }
+        try {
+            $keys = [];
+            if (class_exists(self::INTEGRATION) && $this->container->has('mautic.helper.integration')) {
+                $keys = $this->container->get('mautic.helper.integration')->getIntegrationObject(constant(self::INTEGRATION.'::NAME'))?->getIntegrationSettings()?->getApiKeys() ?? [];
+            }
+        } catch (\Throwable) {
+            $keys = [];
+        }
+
+        return rtrim((string) ($keys['base_url'] ?? ''), '/') ?: self::DEFAULT_BASE_URL;
     }
 
     /**
