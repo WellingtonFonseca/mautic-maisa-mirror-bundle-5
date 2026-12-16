@@ -45,6 +45,7 @@ class QueueDrainCommand extends Command
                 'messenger:consume',
                 'maisa_mirror',
                 '--time-limit='.self::TIME_LIMIT,
+                '--stop-when-empty',
                 '--limit='.self::MESSAGE_LIMIT,
                 '--memory-limit='.self::MEMORY_LIMIT,
                 '--no-interaction',

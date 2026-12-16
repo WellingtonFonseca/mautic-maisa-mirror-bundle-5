@@ -25,7 +25,7 @@ return function (ContainerConfigurator $configurator): void {
     $services->set(MauticPlugin\MauticMaisaMirrorBundle\Command\QueueDrainCommand::class)
         ->args([service(MauticPlugin\MauticMaisaMirrorBundle\Service\QueueDrainLock::class), '%kernel.project_dir%']);
     $services->set(MauticPlugin\MauticMaisaMirrorBundle\EventListener\QueueDrainSubscriber::class)
-        ->args([service(MauticPlugin\MauticMaisaMirrorBundle\Service\QueueDrainLock::class), service(Psr\Log\LoggerInterface::class), '%kernel.project_dir%']);
+        ->args([service(MauticPlugin\MauticMaisaMirrorBundle\Service\QueueDrainLock::class), service(Mautic\PluginBundle\Helper\IntegrationHelper::class), service(Psr\Log\LoggerInterface::class), '%kernel.project_dir%']);
 
     // Watches the DialogHSM log rows (class checked inside); the flush hooks need the explicit tags.
     $services->set(MauticPlugin\MauticMaisaMirrorBundle\EventListener\DialogHsmStatusListener::class)

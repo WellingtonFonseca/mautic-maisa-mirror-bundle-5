@@ -6,6 +6,8 @@ namespace MauticPlugin\MauticMaisaMirrorBundle\EventListener;
 
 use MauticPlugin\MauticMaisaMirrorBundle\Command\QueueDrainCommand;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\QueueDrainLock;
+use Mautic\PluginBundle\Helper\IntegrationHelper;
+use MauticPlugin\MauticMaisaMirrorBundle\Integration\MauticMaisaMirrorIntegration;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\ConsoleEvents;
 use Symfony\Component\Console\Event\ConsoleCommandEvent;
@@ -28,6 +30,7 @@ class QueueDrainSubscriber implements EventSubscriberInterface
 
     public function __construct(
         private QueueDrainLock $lock,
+        private IntegrationHelper $integrationHelper,
         private LoggerInterface $logger,
         private string $projectDir,
     ) {
@@ -45,6 +48,11 @@ class QueueDrainSubscriber implements EventSubscriberInterface
         }
 
         try {
+            $settings = $this->integrationHelper->getIntegrationObject(MauticMaisaMirrorIntegration::NAME)?->getIntegrationSettings();
+            if (!$settings || !$settings->getIsPublished()) {
+                return;
+            }
+
             if ($this->lock->isHeld(new \DateTimeImmutable())) {
                 return;
             }
