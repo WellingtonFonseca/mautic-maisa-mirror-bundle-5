@@ -19,22 +19,24 @@ class QueueDrainLock
         $this->table = (string) $tablePrefix.'maisa_mirror_drain_lock';
     }
 
-    private bool $ready = false;
+    private ?bool $exists = null;
 
-    /** Fresh installs only get entity tables, so the lease table is created here the first time (idempotent). */
-    private function ensureTable(): void
+    /** The table is created only by Migrations/Version_0_20_0 (DDL at runtime commits open transactions). */
+    private function tableExists(): bool
     {
-        if ($this->ready) {
-            return;
+        if (true !== $this->exists) {
+            $this->exists = $this->connection->createSchemaManager()->tablesExist([$this->table]);
         }
-        $this->connection->executeStatement("CREATE TABLE IF NOT EXISTS `{$this->table}` (id TINYINT UNSIGNED NOT NULL, locked_until DATETIME NOT NULL, PRIMARY KEY(id)) DEFAULT CHARACTER SET utf8mb4 COLLATE `utf8mb4_unicode_ci` ENGINE = InnoDB");
-        $this->connection->executeStatement("INSERT IGNORE INTO `{$this->table}` (id, locked_until) VALUES (1, '2000-01-01 00:00:00')");
-        $this->ready = true;
+
+        return $this->exists;
     }
 
     public function isHeld(\DateTimeImmutable $now): bool
     {
-        $this->ensureTable();
+        if (!$this->tableExists()) {
+            // Missing table: report held so no drain is started.
+            return true;
+        }
 
         return (string) $this->connection->fetchOne("SELECT locked_until FROM `{$this->table}` WHERE id = 1") > $now->format('Y-m-d H:i:s');
     }
@@ -42,7 +44,9 @@ class QueueDrainLock
     /** Atomic: the UPDATE only matches while the lease is expired. */
     public function acquire(\DateTimeImmutable $now, int $leaseSeconds): bool
     {
-        $this->ensureTable();
+        if (!$this->tableExists()) {
+            return false;
+        }
 
         return 1 === $this->connection->executeStatement(
             "UPDATE `{$this->table}` SET locked_until = ? WHERE id = 1 AND locked_until <= ?",
@@ -52,7 +56,9 @@ class QueueDrainLock
 
     public function release(): void
     {
-        $this->ensureTable();
+        if (!$this->tableExists()) {
+            return;
+        }
 
         $this->connection->executeStatement("UPDATE `{$this->table}` SET locked_until = '2000-01-01 00:00:00' WHERE id = 1");
     }
