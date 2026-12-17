@@ -66,8 +66,8 @@ class HsmMessageRenderer
         }
         try {
             $keys = [];
-            if (class_exists(self::INTEGRATION) && $this->container->has('mautic.helper.integration')) {
-                $keys = $this->container->get('mautic.helper.integration')->getIntegrationObject(constant(self::INTEGRATION.'::NAME'))?->getIntegrationSettings()?->getApiKeys() ?? [];
+            if (class_exists(self::INTEGRATION) && $this->container->has('mautic.integrations.helper')) {
+                $keys = $this->container->get('mautic.integrations.helper')->getIntegration(constant(self::INTEGRATION.'::NAME'))->getIntegrationConfiguration()->getApiKeys() ?? [];
             }
         } catch (\Throwable) {
             $keys = [];
