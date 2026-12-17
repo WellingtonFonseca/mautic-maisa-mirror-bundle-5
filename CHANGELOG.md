@@ -2,6 +2,10 @@
 
 Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD` e uma linha `- ` por mudança (a tela do plugin lê este arquivo).
 
+## 2026-12-17
+- Corrigido o esvaziamento da fila do Mirror pelo cron: o comando não usa mais uma opção que não existe no Mautic 5, o que gerava erros no log a cada execução
+- O Mirror não cria mais a tabela de trava durante a execução (isso quebrava transações abertas, como em testes de campanha). A tabela vem só da instalação/migração; se ainda não existir, o esvaziamento da fila é pulado
+
 ## 2026-12-16
 <!-- v0.20.0 -->
 <!-- v0.21.0 -->
