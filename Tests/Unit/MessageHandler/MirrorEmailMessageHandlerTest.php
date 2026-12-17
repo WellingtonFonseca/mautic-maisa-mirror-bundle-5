@@ -80,4 +80,11 @@ class MirrorEmailMessageHandlerTest extends TestCase
     {
         $this->handle($this->stat(hash: ''), false);
     }
+
+    public function testN8nDispatchStatQueuedBeforeTheSkipIsDropped(): void
+    {
+        $stat = $this->stat();
+        $stat->setSource('n8n-dispatch');
+        $this->handle($stat, false);
+    }
 }

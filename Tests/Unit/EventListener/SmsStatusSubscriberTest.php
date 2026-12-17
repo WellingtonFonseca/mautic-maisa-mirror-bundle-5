@@ -213,4 +213,20 @@ class SmsStatusSubscriberTest extends TestCase
 
         $this->assertSame([], $this->dispatched);
     }
+
+    public function testN8nSendIsIgnoredForParentAndSubevents(): void
+    {
+        $sub = $this->subscriber();
+        $sub->onStatusChanged($this->event(sendSource: 'n8n'));
+        $sub->onStatusChanged($this->event(source: 'webhook', old: 'sent', new: 'delivered', sendSource: 'n8n'));
+
+        $this->assertCount(0, $this->dispatched);
+    }
+
+    public function testN8nDispatchStepSendIsStillMirrored(): void
+    {
+        $this->subscriber()->onStatusChanged($this->event(sendSource: 'n8n-dispatch'));
+
+        $this->assertCount(1, $this->dispatched);
+    }
 }

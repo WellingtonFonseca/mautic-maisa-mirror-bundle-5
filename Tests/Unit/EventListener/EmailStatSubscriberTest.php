@@ -125,4 +125,24 @@ class EmailStatSubscriberTest extends TestCase
         $this->save($this->subscriber(clientFails: true), $this->stat(null), 5);
         $this->assertSame([], $this->dispatched);
     }
+
+    public function testN8nDispatchStatIsNotMirrored(): void
+    {
+        $sub  = $this->subscriber();
+        $stat = $this->stat(0);
+        $stat->setSource('n8n-dispatch');
+        $this->save($sub, $stat, 77);
+
+        $this->assertCount(0, $this->dispatched);
+    }
+
+    public function testOtherSourceStatIsStillMirrored(): void
+    {
+        $sub  = $this->subscriber();
+        $stat = $this->stat(0);
+        $stat->setSource('email');
+        $this->save($sub, $stat, 78);
+
+        $this->assertCount(1, $this->dispatched);
+    }
 }
