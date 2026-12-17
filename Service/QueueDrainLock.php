@@ -21,7 +21,7 @@ class QueueDrainLock
 
     private ?bool $exists = null;
 
-    /** The table is created only by Migrations/Version_0_20_0 (DDL at runtime commits open transactions). */
+    /** The table comes from Entity\MirrorDrainLock (fresh install) or Migrations/Version_0_20_0 (upgrade); never created at runtime. */
     private function tableExists(): bool
     {
         if (true !== $this->exists) {
@@ -29,6 +29,17 @@ class QueueDrainLock
         }
 
         return $this->exists;
+    }
+
+    private bool $seeded = false;
+
+    /** Idempotent DML (no implicit commit): the single lease row, already expired. */
+    private function seed(): void
+    {
+        if (!$this->seeded) {
+            $this->connection->executeStatement("INSERT IGNORE INTO `{$this->table}` (id, locked_until) VALUES (1, '2000-01-01 00:00:00')");
+            $this->seeded = true;
+        }
     }
 
     public function isHeld(\DateTimeImmutable $now): bool
@@ -47,6 +58,7 @@ class QueueDrainLock
         if (!$this->tableExists()) {
             return false;
         }
+        $this->seed();
 
         return 1 === $this->connection->executeStatement(
             "UPDATE `{$this->table}` SET locked_until = ? WHERE id = 1 AND locked_until <= ?",
