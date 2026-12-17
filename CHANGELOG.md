@@ -4,6 +4,7 @@ Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD`
 
 ## 2026-12-16
 <!-- v0.20.0 -->
+<!-- v0.21.0 -->
 - Envios feitos pelo n8n (e-mail e SMS) não são mais registrados pelo Mirror, porque o n8n já registra esse evento. Envios diretos de WhatsApp (DialogHSM) feitos pelo n8n-dispatch passam a ser registrados, identificados pelo wamid
 - A fila do Mirror agora é processada junto com os crons padrão do Mautic (segmentos e campanhas), sem precisar criar um cron novo. Só roda quando a integração está ativa e apenas um processamento por vez
 
