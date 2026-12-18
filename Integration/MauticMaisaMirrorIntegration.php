@@ -126,8 +126,8 @@ class MauticMaisaMirrorIntegration extends AbstractIntegration
             $builder->add($field, TextType::class, $options);
         }
 
-        // Parent types of email that get subevents (sent, delivered, opened, clicked, bounced). Not saved yet: campaign only.
-        $types = is_array($saved['email_subevent_types'] ?? null) ? array_map('strval', $saved['email_subevent_types']) : ['campaign'];
+        // Parent types of email that get subevents (sent, delivered, opened, clicked, bounced). Not saved yet: both.
+        $types = is_array($saved['email_subevent_types'] ?? null) ? array_map('strval', $saved['email_subevent_types']) : ['campaign', 'contact'];
         $builder->add('email_subevent_types', ChoiceType::class, [
             'label'      => 'mautic.maisamirror.settings.email_subevent_types',
             'label_attr' => ['class' => 'control-label'],
