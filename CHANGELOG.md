@@ -2,6 +2,11 @@
 
 Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD` e uma linha `- ` por mudança (a tela do plugin lê este arquivo).
 
+## 2026-12-18
+<!-- v0.23.0 -->
+- Os e-mails agora enviam subeventos ao Mirror: enviado e entregue (juntos, quando o evento do e-mail é enviado), aberto, clicado e devolvido (bounce). Vale para e-mails de campanha e de contato. Só a primeira abertura e o primeiro clique de cada e-mail são enviados; depois de um bounce nenhum outro subevento do e-mail é enviado
+- E-mail que falhou na entrega (bounce) agora também é registrado como evento no Mirror, seguido do subevento devolvido. Envios feitos pelo n8n continuam fora
+
 ## 2026-12-17
 <!-- v0.22.0 -->
 - Corrigido o esvaziamento da fila do Mirror pelo cron: o comando não usa mais uma opção que não existe no Mautic 5, o que gerava erros no log a cada execução
