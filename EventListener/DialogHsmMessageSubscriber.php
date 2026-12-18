@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace MauticPlugin\MauticMaisaMirrorBundle\EventListener;
 
+use MauticPlugin\MauticMaisaMirrorBundle\Entity\EventLogEntry;
 use MauticPlugin\MauticMaisaMirrorBundle\Message\MirrorHsmMessage;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\ContactSearchClient;
+use MauticPlugin\MauticMaisaMirrorBundle\Service\Log\EventLog;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\EventDispatcher\GenericEvent;
@@ -27,6 +29,7 @@ class DialogHsmMessageSubscriber implements EventSubscriberInterface
         private ContactSearchClient $client,
         private MessageBusInterface $bus,
         private LoggerInterface $logger,
+        private ?EventLog $log = null,
     ) {
     }
 
@@ -71,6 +74,7 @@ class DialogHsmMessageSubscriber implements EventSubscriberInterface
                 }
             }
             $this->bus->dispatch(new MirrorHsmMessage($contactId, null, $template, '', '', $payload, $wamid, $numberId > 0 ? $numberId : null));
+            EventLog::note($this->log, EventLogEntry::SOURCE_QUEUE, 'whatsapp event queued', $contactId, $wamid, 'direct send, template '.$template);
         } catch (\Throwable $e) {
             $this->logger->error('MauticMaisaMirror: could not queue the direct send event', ['error' => $e->getMessage()]);
         }
@@ -91,6 +95,7 @@ class DialogHsmMessageSubscriber implements EventSubscriberInterface
         foreach ($items as $item) {
             try {
                 $this->bus->dispatch(new MirrorHsmMessage((int) $item->leadId, $item->queueLogId, $item->templateName, $item->apiKey, $item->baseUrl, $item->payloadData));
+                EventLog::note($this->log, EventLogEntry::SOURCE_QUEUE, 'whatsapp event queued', (int) $item->leadId, null, 'DialogHSM log '.$item->queueLogId.', template '.$item->templateName);
             } catch (\Throwable $e) {
                 $this->logger->error('MauticMaisaMirror: could not queue the event', ['lead' => $item->leadId, 'error' => $e->getMessage()]);
             }

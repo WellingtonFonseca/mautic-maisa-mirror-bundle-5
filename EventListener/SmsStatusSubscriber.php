@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace MauticPlugin\MauticMaisaMirrorBundle\EventListener;
 
+use MauticPlugin\MauticMaisaMirrorBundle\Entity\EventLogEntry;
 use MauticPlugin\MauticMaisaMirrorBundle\Message\MirrorSmsMessage;
 use MauticPlugin\MauticMaisaMirrorBundle\Message\MirrorSubeventMessage;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\ContactSearchClient;
+use MauticPlugin\MauticMaisaMirrorBundle\Service\Log\EventLog;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\MirrorEventSender;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
@@ -28,6 +30,7 @@ class SmsStatusSubscriber implements EventSubscriberInterface
         private ContactSearchClient $client,
         private MessageBusInterface $bus,
         private LoggerInterface $logger,
+        private ?EventLog $log = null,
     ) {
     }
 
@@ -40,6 +43,8 @@ class SmsStatusSubscriber implements EventSubscriberInterface
     {
         try {
             if (self::SKIP_SOURCE === $event->getSend()?->getSource()) {
+                EventLog::note($this->log, EventLogEntry::SOURCE_QUEUE, 'sms skipped', $event->getContactId() ? (int) $event->getContactId() : null, $event->getSendId() ? 'sms:'.$event->getSendId() : null, 'the SMS was sent by the n8n workflow (n8n registers it)');
+
                 return;
             }
             if ('send' !== $event->getSource()) {
@@ -65,6 +70,7 @@ class SmsStatusSubscriber implements EventSubscriberInterface
                 'test' === $event->getSend()->getSource(),
                 $event->getOccurredAt()->format(\DATE_ATOM),
             ));
+            EventLog::note($this->log, EventLogEntry::SOURCE_QUEUE, 'sms event queued', (int) $leadId, 'sms:'.$sendId, 'status '.$event->getNewStatus());
         } catch (\Throwable $e) {
             $this->logger->error('MauticMaisaMirror: could not queue the SMS event', ['error' => $e->getMessage()]);
         }
@@ -92,6 +98,7 @@ class SmsStatusSubscriber implements EventSubscriberInterface
         if (null !== $status) {
             // No event stored (send from before the activation): the retries run out and a failed row is recorded, no loop
             $this->bus->dispatch(new MirrorSubeventMessage('sms:'.$sendId, $status, (string) MirrorEventSender::isoUtc($event->getOccurredAt())));
+            EventLog::note($this->log, EventLogEntry::SOURCE_QUEUE, 'sms subevent queued', (int) $event->getContactId(), 'sms:'.$sendId, 'status '.$status);
         }
     }
 }

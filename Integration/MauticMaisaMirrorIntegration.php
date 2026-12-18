@@ -7,6 +7,7 @@ namespace MauticPlugin\MauticMaisaMirrorBundle\Integration;
 use Mautic\PluginBundle\Entity\Integration;
 use Mautic\PluginBundle\Integration\AbstractIntegration;
 use MauticPlugin\MauticMaisaMirrorBundle\Form\Type\VisiblePasswordType;
+use MauticPlugin\MauticMaisaMirrorBundle\Resolver\LocaleConventions;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\Changelog;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 
@@ -156,7 +157,7 @@ class MauticMaisaMirrorIntegration extends AbstractIntegration
         return [
             'custom'     => true,
             'template'   => '@MauticMaisaMirror/Integration/_settings_tabs.html.twig',
-            'parameters' => ['days' => Changelog::days(), 'icon' => self::ICON, 'version' => self::version(), 'docsUrl' => self::DOCS_URL],
+            'parameters' => ['days' => Changelog::days(), 'icon' => self::ICON, 'version' => self::version(), 'docsUrl' => self::DOCS_URL, 'logDateFormat' => LocaleConventions::dateFormat($this->translator->getLocale())],
         ];
     }
 

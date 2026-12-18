@@ -6,11 +6,13 @@ namespace MauticPlugin\MauticMaisaMirrorBundle\MessageHandler;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Mautic\EmailBundle\Entity\Stat;
-use MauticPlugin\MauticMaisaMirrorBundle\EventListener\EmailStatSubscriber;
+use MauticPlugin\MauticMaisaMirrorBundle\Entity\EventLogEntry;
 use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorEvent;
+use MauticPlugin\MauticMaisaMirrorBundle\EventListener\EmailStatSubscriber;
 use MauticPlugin\MauticMaisaMirrorBundle\Message\MirrorEmailMessage;
 use MauticPlugin\MauticMaisaMirrorBundle\Message\MirrorSubeventMessage;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\EmailMessageRenderer;
+use MauticPlugin\MauticMaisaMirrorBundle\Service\Log\EventLog;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\MirrorEventSender;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -30,6 +32,7 @@ class MirrorEmailMessageHandler
         private EmailMessageRenderer $renderer,
         private MessageBusInterface $bus,
         private LoggerInterface $logger,
+        private ?EventLog $log = null,
     ) {
     }
 
@@ -63,12 +66,14 @@ class MirrorEmailMessageHandler
             }
             if ($stat->isFailed()) {
                 $this->bus->dispatch(new MirrorSubeventMessage($wamid, 'bounced', EmailStatSubscriber::bounceTime($stat)));
+                EventLog::note($this->log, EventLogEntry::SOURCE_QUEUE, 'email subevent queued', (int) $stat->getLead()?->getId(), $wamid, 'status bounced');
 
                 return;
             }
             $at = MirrorEventSender::isoUtc($stat->getDateSent());
             $this->bus->dispatch(new MirrorSubeventMessage($wamid, 'sent', $at));
             $this->bus->dispatch(new MirrorSubeventMessage($wamid, 'delivered', $at));
+            EventLog::note($this->log, EventLogEntry::SOURCE_QUEUE, 'email subevent queued', (int) $stat->getLead()?->getId(), $wamid, 'status sent and delivered');
         } catch (\Throwable $e) {
             $this->logger->error('MauticMaisaMirror: could not queue the email subevents', ['stat' => $stat->getId(), 'error' => $e->getMessage()]);
         }

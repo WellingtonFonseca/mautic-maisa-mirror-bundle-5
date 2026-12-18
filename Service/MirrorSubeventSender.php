@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace MauticPlugin\MauticMaisaMirrorBundle\Service;
 
 use Doctrine\ORM\EntityManagerInterface;
+use MauticPlugin\MauticMaisaMirrorBundle\Entity\EventLogEntry;
 use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorEvent;
 use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorSubevent;
+use MauticPlugin\MauticMaisaMirrorBundle\Service\Log\EventLog;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -47,7 +49,14 @@ class MirrorSubeventSender
         private EntityManagerInterface $em,
         private ContactSearchClient $client,
         private LoggerInterface $logger,
+        private ?EventLog $log = null,
     ) {
+    }
+
+    /** One line of the "Log" tab; nothing happens when the sender was built without a log. */
+    private function note(string $step, string $wamid, string $status, ?int $leadId, ?string $message = null, bool $error = false, ?string $response = null): void
+    {
+        EventLog::note($this->log, EventLogEntry::SOURCE_SUBEVENT, $status.': '.$step, $leadId, $wamid, $message, $error, $response);
     }
 
     /**
@@ -70,6 +79,8 @@ class MirrorSubeventSender
         }
         // The event is made asynchronously (MirrorHsmMessage): it can be missing or pending when the first status arrives, so wait for it (retries)
         if (null === $event || MirrorEvent::STATUS_PENDING === $event->getStatus()) {
+            $this->note('not_ready', $wamid, $dialogStatus, $event?->getLeadId(), null === $event ? 'the Mirror event of this message does not exist yet: will retry' : 'the Mirror event of this message is still pending: will retry');
+
             throw new \RuntimeException('Mirror event of '.$wamid.' is not ready');
         }
 
@@ -79,6 +90,8 @@ class MirrorSubeventSender
             // sent once; only a terminal bounced/unsubscribed already sent blocks the rest.
             foreach ($done as $row) {
                 if ($row->getMessageStatus() === $mirrorStatus || in_array($row->getMessageStatus(), self::EMAIL_TERMINAL, true)) {
+                    $this->note('skipped', $wamid, $dialogStatus, $event->getLeadId(), $row->getMessageStatus() === $mirrorStatus ? 'already sent for this message' : 'a terminal status ('.$row->getMessageStatus().') was already sent');
+
                     return;
                 }
             }
@@ -89,6 +102,8 @@ class MirrorSubeventSender
                 $maxSent = max($maxSent, $rankMap[$row->getMessageStatus()] ?? 0);
             }
             if ($rankMap[$mirrorStatus] <= $maxSent) {
+                $this->note('skipped', $wamid, $dialogStatus, $event->getLeadId(), 'out of order: a later or equal status was already sent');
+
                 return;
             }
         }
@@ -96,6 +111,7 @@ class MirrorSubeventSender
         $row = ['wamid' => mb_substr($wamid, 0, 255), 'message_status' => $mirrorStatus, 'status' => MirrorSubevent::STATUS_FAILED, 'reason' => null, 'request_body' => null, 'response' => null, 'event_datetime' => $datetime];
         if (MirrorEvent::STATUS_SENT !== $event->getStatus() || null === $event->getSortKey() || null === $event->getMirrorContactId()) {
             $row['reason'] = 'o evento falhou ou está incompleto';
+            $this->note('parent_failed', $wamid, $dialogStatus, $event->getLeadId(), 'the parent event failed or is incomplete: nothing sent', true);
         } else {
             $company = $event->getCompanyId();
             $body    = [
@@ -132,11 +148,14 @@ class MirrorSubeventSender
                 $row['response'] = $send['body'];
                 if ($send['status'] >= 200 && $send['status'] < 300) {
                     $row['status'] = MirrorSubevent::STATUS_SENT;
+                    $this->note('sent', $wamid, $dialogStatus, $event->getLeadId(), 'HTTP '.$send['status'], false, $send['body']);
                 } else {
                     $row['reason'] = 'envio do subevento: HTTP '.$send['status'];
+                    $this->note('failed', $wamid, $dialogStatus, $event->getLeadId(), 'HTTP '.$send['status'], true, $send['body']);
                 }
             } catch (\Throwable $e) {
                 $row['reason'] = mb_substr($e->getMessage(), 0, 255);
+                $this->note('exception', $wamid, $dialogStatus, $event->getLeadId(), $e->getMessage(), true);
             }
         }
 
@@ -150,6 +169,7 @@ class MirrorSubeventSender
     {
         $mirrorStatus = self::stages($wamid)[0][$dialogStatus] ?? null;
         if (null !== $mirrorStatus && '' !== $wamid) {
+            $this->note('retries_exhausted', $wamid, $dialogStatus, null, $reason, true);
             $this->store(['wamid' => mb_substr($wamid, 0, 255), 'message_status' => $mirrorStatus, 'status' => MirrorSubevent::STATUS_FAILED, 'reason' => mb_substr($reason, 0, 255), 'request_body' => null, 'response' => null, 'event_datetime' => $datetime]);
         }
     }

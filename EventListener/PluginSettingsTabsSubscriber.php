@@ -20,6 +20,7 @@ class PluginSettingsTabsSubscriber implements EventSubscriberInterface
     private const SCRIPTS = [
         'plugin-about-tab.js'     => 'mauticMaisaMirrorAboutTabApi',
         'plugin-changelog-tab.js' => 'mauticMaisaMirrorChangelogTabApi',
+        'plugin-log-tab.js'       => 'mauticMaisaMirrorLogTabApi',
         'contact-search-test.js'  => 'mauticMaisaMirrorContactSearchTestApi',
     ];
 
@@ -51,6 +52,8 @@ class PluginSettingsTabsSubscriber implements EventSubscriberInterface
             .'.maisamirror-about{padding:24px 16px}.maisamirror-about__icon{height:160px;margin:0 auto 16px}.maisamirror-about__title{margin:0 0 8px}.maisamirror-about__text{max-width:520px;margin:0 auto}'
             .'.maisamirror-changelog{max-height:60vh;overflow-y:auto}.maisamirror-changelog__day{margin-bottom:12px}'
             .'.maisamirror-changelog__day ul{margin:4px 0 0;padding-left:20px}'
+            // Log tab: the date fields and the download buttons in one row
+            .'.maisamirror-event-log-filter{align-items:flex-end;display:flex;flex-wrap:wrap;gap:12px}'
             // Contact Search row: a flex row, so the badge that opens on hover pushes the input (like the segment filters) instead of leaving the modal
             .'.maisamirror-test-row{display:flex;align-items:center;flex-wrap:nowrap}.maisamirror-test-row>div{float:none;width:auto;flex:0 0 auto}.maisamirror-test-row>div:first-child{flex:1 1 0;min-width:0}'
             .'.maisamirror-test-row>div:nth-child(2){width:16.66667%}.maisamirror-test-row .btn{width:100%;height:33px;padding:0;box-sizing:border-box;justify-content:center;line-height:normal}.maisamirror-test-alert{margin:8px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.maisamirror-test-row>div:last-child{display:flex;align-items:center}</style>'

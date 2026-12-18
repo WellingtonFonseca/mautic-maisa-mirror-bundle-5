@@ -23,7 +23,7 @@ return function (ContainerConfigurator $configurator): void {
     $services->set(MauticPlugin\MauticMaisaMirrorBundle\Service\QueueDrainLock::class)
         ->args([service('doctrine.dbal.default_connection'), '%mautic.db_table_prefix%']);
     $services->set(MauticPlugin\MauticMaisaMirrorBundle\Command\QueueDrainCommand::class)
-        ->args([service(MauticPlugin\MauticMaisaMirrorBundle\Service\QueueDrainLock::class), '%kernel.project_dir%']);
+        ->args([service(MauticPlugin\MauticMaisaMirrorBundle\Service\QueueDrainLock::class), '%kernel.project_dir%', service(MauticPlugin\MauticMaisaMirrorBundle\Service\Log\EventLog::class)]);
     $services->set(MauticPlugin\MauticMaisaMirrorBundle\EventListener\QueueDrainSubscriber::class)
         ->args([service(MauticPlugin\MauticMaisaMirrorBundle\Service\QueueDrainLock::class), service(Mautic\PluginBundle\Helper\IntegrationHelper::class), service(Psr\Log\LoggerInterface::class), '%kernel.project_dir%']);
 

@@ -6,6 +6,8 @@ namespace MauticPlugin\MauticMaisaMirrorBundle\Command;
 
 use MauticPlugin\MauticMaisaMirrorBundle\Service\QueueDrainLock;
 use Symfony\Component\Console\Attribute\AsCommand;
+use MauticPlugin\MauticMaisaMirrorBundle\Entity\EventLogEntry;
+use MauticPlugin\MauticMaisaMirrorBundle\Service\Log\EventLog;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -25,7 +27,7 @@ class QueueDrainCommand extends Command
     public const MEMORY_LIMIT  = '256M';
     private const LEASE_SECONDS = self::TIME_LIMIT + 120;
 
-    public function __construct(private QueueDrainLock $lock, private string $projectDir)
+    public function __construct(private QueueDrainLock $lock, private string $projectDir, private ?EventLog $log = null)
     {
         parent::__construct();
     }
@@ -38,6 +40,11 @@ class QueueDrainCommand extends Command
             return Command::SUCCESS;
         }
 
+        // Only the start and the end of a drain are logged (the cron asks every minute: a line per tick would only be noise)
+        $started = microtime(true);
+        $code    = null;
+        EventLog::note($this->log, EventLogEntry::SOURCE_DRAIN, 'drain started', null, null, 'time limit '.self::TIME_LIMIT.' s, message limit '.self::MESSAGE_LIMIT);
+
         try {
             $process = new Process([
                 (new PhpExecutableFinder())->find() ?: 'php',
@@ -49,12 +56,13 @@ class QueueDrainCommand extends Command
                 '--memory-limit='.self::MEMORY_LIMIT,
                 '--no-interaction',
             ], $this->projectDir, null, null, self::LEASE_SECONDS);
-            $process->run();
+            $code = $process->run();
             $output->write($process->getOutput());
 
             return $process->isSuccessful() ? Command::SUCCESS : Command::FAILURE;
         } finally {
             $this->lock->release();
+            EventLog::note($this->log, EventLogEntry::SOURCE_DRAIN, 'drain finished', null, null, 'exit code '.(null === $code ? 'unknown (the process was interrupted)' : $code).', '.round(microtime(true) - $started).' s', 0 !== $code);
         }
     }
 }

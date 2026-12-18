@@ -1,0 +1,26 @@
+{#
+  The step-by-step log of every Mirror send (the "Log" tab): no table on the screen, only a period (whole days, the date field
+  core uses) and the buttons that download the rows as CSV (plain text, for the chat) or Excel.
+  Resources/js/plugin-log-tab.js moves the block into a tab of its own. Without the script the block stays under the fields of the first tab.
+  Needs: logDateFormat (the system language's date format, d/m/Y ...).
+#}
+
+<div class="maisamirror-event-log-block" data-tab-label="{{ 'mautic.maisamirror.settings.event_log.tab'|trans }}" data-onload-callback="maisaMirrorLogTab"
+     data-download-url="{{ path('mautic_maisamirror_eventlog_download') }}">
+    <h4 class="maisamirror-event-log-title mt-lg mb-sm">{{ 'mautic.maisamirror.settings.event_log.title'|trans }}</h4>
+    <p class="text-muted">{{ 'mautic.maisamirror.settings.event_log.help'|trans }}</p>
+    <div class="maisamirror-event-log-filter">
+        <div class="form-group">
+            <label class="control-label" for="maisamirror-log-from">{{ 'mautic.maisamirror.settings.event_log.from'|trans }}</label>
+            <input type="text" id="maisamirror-log-from" class="form-control" data-log-filter="from" data-toggle="date" data-format="{{ logDateFormat }}" autocomplete="off">
+        </div>
+        <div class="form-group">
+            <label class="control-label" for="maisamirror-log-to">{{ 'mautic.maisamirror.settings.event_log.to'|trans }}</label>
+            <input type="text" id="maisamirror-log-to" class="form-control" data-log-filter="to" data-toggle="date" data-format="{{ logDateFormat }}" autocomplete="off">
+        </div>
+        <div class="form-group">
+            <button type="button" class="btn btn-primary" data-log-download="csv"><i class="ri-download-line" aria-hidden="true"></i> {{ 'mautic.maisamirror.settings.event_log.download_csv'|trans }}</button>
+            <button type="button" class="btn btn-primary" data-log-download="xlsx"><i class="ri-file-excel-2-line" aria-hidden="true"></i> {{ 'mautic.maisamirror.settings.event_log.download_xlsx'|trans }}</button>
+        </div>
+    </div>
+</div>

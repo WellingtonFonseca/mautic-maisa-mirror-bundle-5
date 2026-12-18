@@ -10,8 +10,10 @@ use Mautic\EmailBundle\Entity\Stat;
 use Mautic\EmailBundle\Event\EmailOpenEvent;
 use Mautic\PageBundle\Event\PageHitEvent;
 use Mautic\PageBundle\PageEvents;
+use MauticPlugin\MauticMaisaMirrorBundle\Entity\EventLogEntry;
 use MauticPlugin\MauticMaisaMirrorBundle\Message\MirrorSubeventMessage;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\ContactSearchClient;
+use MauticPlugin\MauticMaisaMirrorBundle\Service\Log\EventLog;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\MirrorEventSender;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
@@ -29,6 +31,7 @@ class EmailEngagementSubscriber implements EventSubscriberInterface
         private MessageBusInterface $bus,
         private EntityManagerInterface $em,
         private LoggerInterface $logger,
+        private ?EventLog $log = null,
     ) {
     }
 
@@ -44,10 +47,12 @@ class EmailEngagementSubscriber implements EventSubscriberInterface
     {
         try {
             $stat = $event->getStat();
+            $this->skipIfN8n($stat, 'opened');
             if (!$event->isFirstTime() || !$this->eligible($stat) || !$this->client->isPublished() || EmailStatSubscriber::parentMissing($this->em, $stat)) {
                 return;
             }
             $this->bus->dispatch(new MirrorSubeventMessage('email:'.$stat->getTrackingHash(), 'opened', MirrorEventSender::isoUtc(new \DateTimeImmutable('now', new \DateTimeZone('UTC')))));
+            EventLog::note($this->log, EventLogEntry::SOURCE_QUEUE, 'email subevent queued', (int) $stat->getLead()?->getId(), 'email:'.$stat->getTrackingHash(), 'status opened');
         } catch (\Throwable $e) {
             $this->logger->error('MauticMaisaMirror: could not queue the email open', ['error' => $e->getMessage()]);
         }
@@ -64,12 +69,22 @@ class EmailEngagementSubscriber implements EventSubscriberInterface
                 return;
             }
             $stat = $this->em->getRepository(Stat::class)->findOneBy(['trackingHash' => $hash]);
+            $this->skipIfN8n($stat, 'clicked');
             if (!$stat instanceof Stat || !$this->eligible($stat) || EmailStatSubscriber::parentMissing($this->em, $stat)) {
                 return;
             }
             $this->bus->dispatch(new MirrorSubeventMessage('email:'.$hash, 'clicked', MirrorEventSender::isoUtc($event->getHit()->getDateHit() ?? new \DateTimeImmutable('now', new \DateTimeZone('UTC')))));
+            EventLog::note($this->log, EventLogEntry::SOURCE_QUEUE, 'email subevent queued', (int) $stat->getLead()?->getId(), 'email:'.$hash, 'status clicked');
         } catch (\Throwable $e) {
             $this->logger->error('MauticMaisaMirror: could not queue the email click', ['error' => $e->getMessage()]);
+        }
+    }
+
+    /** An email the n8n workflow sent: n8n registers its events itself, so the Mirror plugin skips it (and says so in the log). */
+    private function skipIfN8n(?Stat $stat, string $status): void
+    {
+        if (null !== $stat && null !== $stat->getLead() && EmailStatSubscriber::SKIP_SOURCE === $stat->getSource() && '' !== (string) $stat->getTrackingHash()) {
+            EventLog::note($this->log, EventLogEntry::SOURCE_QUEUE, 'email subevent skipped', (int) $stat->getLead()->getId(), 'email:'.$stat->getTrackingHash(), 'status '.$status.': the email was sent by n8n-dispatch (n8n registers it)');
         }
     }
 

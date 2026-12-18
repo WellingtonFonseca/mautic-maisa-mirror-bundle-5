@@ -7,7 +7,7 @@ use MauticPlugin\MauticMaisaMirrorBundle\Integration\MauticMaisaMirrorIntegratio
 return [
     'name'         => '+A Mirror',
     'description'  => '+A Mirror for Mautic: empty base, features to come.',
-    'version'      => '0.23.0',
+    'version'      => '0.24.0',
     'author'       => 'Wellington Fonseca',
     'routes'       => [
         'main' => [
@@ -21,6 +21,10 @@ return [
                 'path'         => '/maisamirror/events/details/{id}',
                 'controller'   => 'MauticPlugin\\MauticMaisaMirrorBundle\\Controller\\MirrorEventController::detailsAction',
                 'requirements' => ['id' => '\\d+'],
+            ],
+            'mautic_maisamirror_eventlog_download' => [
+                'path'       => '/maisamirror/log/download',
+                'controller' => 'MauticPlugin\\MauticMaisaMirrorBundle\\Controller\\EventLogController::downloadAction',
             ],
         ],
     ],

@@ -6,13 +6,15 @@ namespace MauticPlugin\MauticMaisaMirrorBundle\EventListener;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Mautic\EmailBundle\EmailEvents;
-use Mautic\EmailBundle\Event\EmailStatEvent;
 use Mautic\EmailBundle\Entity\Stat;
+use Mautic\EmailBundle\Event\EmailStatEvent;
+use MauticPlugin\MauticMaisaMirrorBundle\Entity\EventLogEntry;
 use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorEvent;
 use MauticPlugin\MauticMaisaMirrorBundle\Message\MirrorEmailMessage;
 use MauticPlugin\MauticMaisaMirrorBundle\Message\MirrorSubeventMessage;
-use MauticPlugin\MauticMaisaMirrorBundle\Service\MirrorEventSender;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\ContactSearchClient;
+use MauticPlugin\MauticMaisaMirrorBundle\Service\Log\EventLog;
+use MauticPlugin\MauticMaisaMirrorBundle\Service\MirrorEventSender;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -46,6 +48,7 @@ class EmailStatSubscriber implements EventSubscriberInterface
         private MessageBusInterface $bus,
         private EntityManagerInterface $em,
         private LoggerInterface $logger,
+        private ?EventLog $log = null,
     ) {
     }
 
@@ -62,6 +65,8 @@ class EmailStatSubscriber implements EventSubscriberInterface
         foreach ($event->getStats() as $stat) {
             if (!$stat->getId() && null !== $stat->getLead() && self::SKIP_SOURCE !== $stat->getSource()) {
                 $this->new[spl_object_id($stat)] = true;
+            } elseif (!$stat->getId() && null !== $stat->getLead() && '' !== (string) $stat->getTrackingHash()) {
+                EventLog::note($this->log, EventLogEntry::SOURCE_QUEUE, 'email event skipped', (int) $stat->getLead()->getId(), 'email:'.$stat->getTrackingHash(), 'the email was sent by n8n-dispatch (n8n registers it)');
             }
         }
     }
@@ -88,6 +93,7 @@ class EmailStatSubscriber implements EventSubscriberInterface
 
             try {
                 $this->bus->dispatch(new MirrorEmailMessage((int) $stat->getId()), [new DelayStamp(self::DELAY_MS)]);
+                EventLog::note($this->log, EventLogEntry::SOURCE_QUEUE, 'email event queued', (int) $stat->getLead()?->getId(), 'email:'.$stat->getTrackingHash(), 'stat '.$stat->getId().', delay '.(self::DELAY_MS / 1000).' s');
             } catch (\Throwable $e) {
                 $this->logger->error('MauticMaisaMirror: could not queue the email event', ['stat' => $stat->getId(), 'error' => $e->getMessage()]);
             }
@@ -140,6 +146,7 @@ class EmailStatSubscriber implements EventSubscriberInterface
         try {
             // Bounced before the parent event: the subevent retries until the parent is stored (the handler stores it even for a failed stat)
             $this->bus->dispatch(new MirrorSubeventMessage('email:'.$stat->getTrackingHash(), 'bounced', self::bounceTime($stat)));
+            EventLog::note($this->log, EventLogEntry::SOURCE_QUEUE, 'email subevent queued', (int) $stat->getLead()->getId(), 'email:'.$stat->getTrackingHash(), 'status bounced');
         } catch (\Throwable $e) {
             $this->logger->error('MauticMaisaMirror: could not queue the email bounce', ['stat' => $id, 'error' => $e->getMessage()]);
         }
