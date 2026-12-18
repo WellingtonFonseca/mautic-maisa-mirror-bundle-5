@@ -8,6 +8,7 @@ use Mautic\PluginBundle\Entity\Integration;
 use Mautic\PluginBundle\Integration\AbstractIntegration;
 use MauticPlugin\MauticMaisaMirrorBundle\Form\Type\VisiblePasswordType;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\Changelog;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 
 /**
@@ -124,6 +125,21 @@ class MauticMaisaMirrorIntegration extends AbstractIntegration
 
             $builder->add($field, TextType::class, $options);
         }
+
+        // Parent types of email that get subevents (sent, delivered, opened, clicked, bounced). Not saved yet: campaign only.
+        $types = is_array($saved['email_subevent_types'] ?? null) ? array_map('strval', $saved['email_subevent_types']) : ['campaign'];
+        $builder->add('email_subevent_types', ChoiceType::class, [
+            'label'      => 'mautic.maisamirror.settings.email_subevent_types',
+            'label_attr' => ['class' => 'control-label'],
+            'required'   => false,
+            'expanded'   => true,
+            'multiple'   => true,
+            'choices'    => [
+                'mautic.maisamirror.settings.email_subevent_types.campaign' => 'campaign',
+                'mautic.maisamirror.settings.email_subevent_types.contact'  => 'contact',
+            ],
+            'data'       => $types,
+        ]);
 
         $builder->add('header_auth', VisiblePasswordType::class, [
             'data' => is_string($saved['header_auth'] ?? null) ? $saved['header_auth'] : null,

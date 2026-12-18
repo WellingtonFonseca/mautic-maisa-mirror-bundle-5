@@ -24,18 +24,14 @@ class MirrorSubeventSender
     public const STATUS_RANK = ['sent' => 1, 'delivered' => 2, 'read' => 3, 'failed' => 4];
 
     /**
-     * STANDBY, NOT USED: subevents of the "email" channel are paused (decision 2026-12-11). Nothing sends them: no listener queues a MirrorSubeventMessage
-     * for an email, and send() only maps STATUS_MAP above (WhatsApp). The map is kept for when the Mirror accepts them.
-     *
-     * Tested on 2026-12-11 against the real subevent route, with the event of a Mautic email (message-id "email:<hash>", contact 367):
-     *  - sent / delivered / read / opened: the status maps, but the Mirror answers HTTP 400 "Parent event not found" (also 2 min after the event, also with "channel": "email").
-     *  - Before the n8n fix: opened / click / bounce / unsubscribe / processed were "não mapeado"; after it, HTTP 400 "Parent event not found" too.
-     * Probably transactional emails (sent one by one, like ours) have no subevents in the Mirror, only campaign emails do. Ask the Mirror before enabling. When enabled: skip stats with source 'n8n-dispatch' (EmailStatSubscriber::SKIP_SOURCE), n8n registers those itself.
-     * The n8n route reads "email:" in the message-id as channel email and maps these lower-case names to its types.
+     * Subevents of an email (message-id "email:<tracking hash>"), on since v0.23.0. Producers: MirrorEmailMessageHandler (sent + delivered, after the parent event),
+     * EmailEngagementSubscriber (opened, clicked) and EmailStatSubscriber (bounced). Stats with source 'n8n-dispatch' are skipped by every producer: n8n registers those itself.
+     * Mautic has no delivery signal: "delivered" is sent together with "sent" (decision 2026-12-18). The n8n route reads "email:" in the message-id as channel email.
+     * Which parent types get subevents is the setting email_subevent_types (ContactSearchClient::emailSubeventTypes()).
      */
     public const EMAIL_STATUS_MAP = ['sent' => 'sent', 'delivered' => 'delivered', 'opened' => 'opened', 'clicked' => 'clicked', 'bounced' => 'bounced', 'unsubscribed' => 'unsubscribed'];
 
-    /** STANDBY (see EMAIL_STATUS_MAP): order of the email stages; bounced and unsubscribed are terminal. */
+    /** Order of the email stages (a repeated open or click ranks at or below the one sent: only the first is sent); bounced and unsubscribed are terminal. */
     public const EMAIL_STATUS_RANK = ['sent' => 1, 'delivered' => 2, 'opened' => 3, 'clicked' => 4, 'bounced' => 5, 'unsubscribed' => 5];
 
     /** SMS (Infobip) status => Mirror lastStatus, upper case (the sms event type). Subevents of a message-id "sms:<send id>". */
@@ -57,7 +53,8 @@ class MirrorSubeventSender
     public function send(string $wamid, string $dialogStatus, ?string $datetime = null): void
     {
         $isSms        = str_starts_with($wamid, 'sms:');
-        $mirrorStatus = $isSms ? (self::SMS_STATUS_MAP[$dialogStatus] ?? null) : (self::STATUS_MAP[$dialogStatus] ?? null);
+        [$map, $rankMap] = self::stages($wamid);
+        $mirrorStatus = $map[$dialogStatus] ?? null;
         if (null === $mirrorStatus || '' === $wamid || !$this->client->isPublished()) {
             return;
         }
@@ -75,9 +72,14 @@ class MirrorSubeventSender
         // Out of order: a status ranked at or below one already sent for this message is not sent
         $maxSent = 0;
         foreach ($this->em->getRepository(MirrorSubevent::class)->findBy(['wamid' => mb_substr($wamid, 0, 255), 'status' => MirrorSubevent::STATUS_SENT]) as $done) {
-            $maxSent = max($maxSent, ($isSms ? self::SMS_STATUS_RANK : self::STATUS_RANK)[$done->getMessageStatus()] ?? 0);
+            $maxSent = max($maxSent, $rankMap[$done->getMessageStatus()] ?? 0);
         }
-        if (($isSms ? self::SMS_STATUS_RANK : self::STATUS_RANK)[$mirrorStatus] <= $maxSent) {
+        if ($rankMap[$mirrorStatus] <= $maxSent) {
+            return;
+        }
+
+        // Email: only the parent types of the setting get subevents (checked here so messages queued before a change respect it)
+        if (str_starts_with($wamid, 'email:') && !in_array(EmailMessageRenderer::TYPE_CAMPAIGN === $event->getEmailType() ? 'campaign' : 'contact', $this->client->emailSubeventTypes(), true)) {
             return;
         }
 
@@ -136,10 +138,27 @@ class MirrorSubeventSender
      */
     public function recordFailure(string $wamid, string $dialogStatus, string $reason, ?string $datetime = null): void
     {
-        $mirrorStatus = str_starts_with($wamid, 'sms:') ? (self::SMS_STATUS_MAP[$dialogStatus] ?? null) : (self::STATUS_MAP[$dialogStatus] ?? null);
+        $mirrorStatus = self::stages($wamid)[0][$dialogStatus] ?? null;
         if (null !== $mirrorStatus && '' !== $wamid) {
             $this->store(['wamid' => mb_substr($wamid, 0, 255), 'message_status' => $mirrorStatus, 'status' => MirrorSubevent::STATUS_FAILED, 'reason' => mb_substr($reason, 0, 255), 'request_body' => null, 'response' => null, 'event_datetime' => $datetime]);
         }
+    }
+
+    /**
+     * Status map and rank map of the channel of a message-id prefix.
+     *
+     * @return array{0: array<string, string>, 1: array<string, int>}
+     */
+    private static function stages(string $wamid): array
+    {
+        if (str_starts_with($wamid, 'sms:')) {
+            return [self::SMS_STATUS_MAP, self::SMS_STATUS_RANK];
+        }
+        if (str_starts_with($wamid, 'email:')) {
+            return [self::EMAIL_STATUS_MAP, self::EMAIL_STATUS_RANK];
+        }
+
+        return [self::STATUS_MAP, self::STATUS_RANK];
     }
 
     /**
