@@ -51,21 +51,31 @@ class EventLogEntryRepository extends EntityRepository
         return $this->exists;
     }
 
-    /** True at most once per PRUNE_EVERY_SECONDS across processes: the last time is kept in a file (a per-process static is 0 on every web request). */
-    private function pruneDue(int $now): bool
+    /** Last prune time of this process: the fallback when the throttle file cannot be written (never DELETE on every record()). */
+    private static int $lastPruneInProcess = 0;
+
+    /** Most DELETE batches of one prune: a huge backlog drains over a few runs, never one endless request. */
+    private const PRUNE_MAX_BATCHES = 20;
+
+    /** True at most once per PRUNE_EVERY_SECONDS across processes: the last time is kept in a file in the Mautic cache dir (shared by web and CLI; a per-process static is 0 on every web request). */
+    private function pruneDue(int $now, ?string $cacheDir): bool
     {
-        $file = sys_get_temp_dir().'/'.self::PRUNE_FILE.'_'.md5($this->table().__DIR__);
-        $last = is_file($file) ? (int) @file_get_contents($file) : 0;
+        $dir  = null !== $cacheDir && '' !== $cacheDir ? $cacheDir : sys_get_temp_dir();
+        $file = $dir.'/'.self::PRUNE_FILE.'_'.md5($this->table().__DIR__);
+        $last = max(self::$lastPruneInProcess, is_file($file) ? (int) @file_get_contents($file) : 0);
 
         if ($now - $last < self::PRUNE_EVERY_SECONDS) {
             return false;
         }
+
+        // due only if the time was stored; otherwise the per-process value below still throttles
+        self::$lastPruneInProcess = $now;
         @file_put_contents($file, (string) $now, LOCK_EX);
 
         return true;
     }
 
-    public function record(\DateTimeImmutable $now, string $source, string $step, string $level, ?int $contactId, ?string $messageId, ?string $message, ?string $response = null): void
+    public function record(\DateTimeImmutable $now, string $source, string $step, string $level, ?int $contactId, ?string $messageId, ?string $message, ?string $response = null, ?string $cacheDir = null): void
     {
         if (!$this->tableExists()) {
             return;
@@ -75,10 +85,16 @@ class EventLogEntryRepository extends EntityRepository
         $table      = $this->table();
         $utcNow     = $now->setTimezone(new \DateTimeZone('UTC'));
 
-        if ($this->pruneDue($utcNow->getTimestamp())) {
+        if ($this->pruneDue($utcNow->getTimestamp(), $cacheDir)) {
             $oldest = $utcNow->modify('-'.self::KEEP_DAYS.' days')->format('Y-m-d H:i:s');
-            // LIMITed batches (the rest goes in the next run): never one unbounded DELETE
-            $connection->executeStatement("DELETE FROM `{$table}` WHERE created_at < :oldest LIMIT ".self::PRUNE_BATCH, ['oldest' => $oldest]);
+            // LIMITed batches, repeated while a batch is full (capped): never one unbounded DELETE, and a backlog still drains
+            for ($i = 0; $i < self::PRUNE_MAX_BATCHES; ++$i) {
+                $deleted = (int) $connection->executeStatement("DELETE FROM `{$table}` WHERE created_at < :oldest LIMIT ".self::PRUNE_BATCH, ['oldest' => $oldest]);
+
+                if ($deleted < self::PRUNE_BATCH) {
+                    break;
+                }
+            }
         }
 
         $connection->insert($table, [

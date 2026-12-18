@@ -27,6 +27,10 @@ return function (ContainerConfigurator $configurator): void {
     $services->set(MauticPlugin\MauticMaisaMirrorBundle\EventListener\QueueDrainSubscriber::class)
         ->args([service(MauticPlugin\MauticMaisaMirrorBundle\Service\QueueDrainLock::class), service(Mautic\PluginBundle\Helper\IntegrationHelper::class), service(Psr\Log\LoggerInterface::class), '%kernel.project_dir%']);
 
+    // Throttle file of the log prune lives in the Mautic cache dir (shared by web and CLI).
+    $services->set(MauticPlugin\MauticMaisaMirrorBundle\Service\Log\EventLog::class)
+        ->args([service('doctrine.orm.entity_manager'), service(Psr\Log\LoggerInterface::class), '%kernel.cache_dir%']);
+
     // Watches the DialogHSM log rows (class checked inside); the flush hooks need the explicit tags.
     $services->set(MauticPlugin\MauticMaisaMirrorBundle\EventListener\DialogHsmStatusListener::class)
         ->tag('doctrine.event_listener', ['event' => 'preFlush'])

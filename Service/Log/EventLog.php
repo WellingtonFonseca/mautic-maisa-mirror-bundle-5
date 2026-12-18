@@ -24,6 +24,7 @@ class EventLog
     public function __construct(
         private EntityManagerInterface $em,
         private LoggerInterface $logger,
+        private string $cacheDir = '',
     ) {
     }
 
@@ -42,7 +43,7 @@ class EventLog
         try {
             /** @var EventLogEntryRepository $repo */
             $repo = $this->em->getRepository(EventLogEntry::class);
-            $repo->record(new \DateTimeImmutable(), $source, $step, $level, $contactId, $messageId, null === $message ? null : self::mask($message), null === $response ? null : self::mask($response));
+            $repo->record(new \DateTimeImmutable(), $source, $step, $level, $contactId, $messageId, null === $message ? null : self::mask($message), null === $response ? null : self::mask($response), $this->cacheDir);
         } catch (\Throwable $e) {
             $this->logger->error('MauticMaisaMirror: event log not written: '.$e->getMessage());
         }
