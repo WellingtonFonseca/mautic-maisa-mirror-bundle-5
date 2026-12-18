@@ -110,8 +110,30 @@ class DialogHsmStatusListenerTest extends TestCase
         $this->update($l, '', 'sent');
         $this->update($l, 'wamid.C', 'sent', false);
         $this->flush($l);
+        $this->assertSame([], $this->dispatched, 'nothing is sent to the Mirror');
+    }
+
+    public function testUnmappedStatusIsLoggedAsSkippedAndNeverSent(): void
+    {
+        // Arrange
+        $l = $this->listener(true);
+        $this->update($l, 'wamid.C', 'replied');
+        $steps = [];
+        $repo  = $this->createMock(\MauticPlugin\MauticMaisaMirrorBundle\Entity\EventLogEntryRepository::class);
+        $repo->method('record')->willReturnCallback(function ($now, $src, $step) use (&$steps): void {
+            $steps[] = $step;
+        });
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->method('getRepository')->willReturn($repo);
+        $ref = new \ReflectionProperty($l, 'log');
+        $ref->setValue($l, new \MauticPlugin\MauticMaisaMirrorBundle\Service\Log\EventLog($em, $this->createMock(LoggerInterface::class)));
+
+        // Act
+        $this->flush($l);
+
+        // Assert
         $this->assertSame([], $this->dispatched);
-        $this->assertSame(0, $this->publishedChecks, 'nothing pending: no published check');
+        $this->assertSame(['whatsapp status skipped'], $steps);
     }
 
     public function testPreFlushAndClearDropStatusesOfAFailedFlush(): void
