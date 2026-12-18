@@ -3,6 +3,8 @@
 Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD` e uma linha `- ` por mudança (a tela do plugin lê este arquivo).
 
 ## 2026-12-18
+<!-- v0.24.0 -->
+- Nova aba Log nas configurações do plugin: mostra passo a passo os envios ao Mirror (WhatsApp, e-mail e SMS), com as respostas do Mirror com dados pessoais mascarados. Guardado por 30 dias. Escolha o período e baixe em CSV (até 50.000 linhas) ou Excel (até 5.000 linhas)
 <!-- v0.23.0 -->
 - Os e-mails agora enviam subeventos ao Mirror: enviado e entregue (juntos, quando o evento do e-mail é enviado), aberto, clicado e devolvido (bounce). Vale para e-mails de campanha e de contato. Só a primeira abertura e o primeiro clique de cada e-mail são enviados; depois de um bounce nenhum outro subevento do e-mail é enviado
 - E-mail que falhou na entrega (bounce) agora também é registrado como evento no Mirror, seguido do subevento devolvido. Envios feitos pelo n8n continuam fora

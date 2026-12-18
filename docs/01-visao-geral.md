@@ -25,6 +25,7 @@ grupo: Visão geral
 - Campo id do contato no Mirror: alias de um campo do contato que guarda o id do contato no Mirror. Preenchido com um número: a busca de contato é pulada. Vazio ou inválido: busca como antes e grava o id encontrado no campo. O botão Checar confere o alias. Se o campo não existir, o evento falha com mensagem clara.
 - Source channel prefix: texto digitado por você que identifica esta instância do Mautic no canal de origem do evento (instâncias diferentes podem usar o mesmo número).
 - Botão Testar (ao lado de Contact Search, Contact Send Event e Contact Send Subevent): chama a URL com `{"test": true}`, usando os valores da tela mesmo sem salvar. Mostra Sucesso se a resposta for 2xx; senão mostra o erro devolvido.
+- Aba Log: mostra passo a passo os envios ao Mirror (WhatsApp, e-mail e SMS), com as respostas do Mirror (dados pessoais mascarados). Guardado por 30 dias. Escolha o período (De, Até) e use Baixar CSV ou Baixar Excel. Sem datas, baixa tudo: no máximo as 50.000 linhas mais recentes no CSV e 5.000 no Excel; uma linha de aviso indica quando as mais antigas ficaram de fora. Horários no fuso do sistema.
 - Pelo terminal: `php bin/console maisamirror:contact:search <id-do-contato>` consulta o Contact Search de um contato e imprime a resposta.
 
 ## 4. Eventos enviados ao Mirror {#eventos}
