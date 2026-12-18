@@ -176,22 +176,6 @@ class ContactSearchClient
     }
 
     /**
-     * Parent types of email that get subevents (setting email_subevent_types: "campaign", "contact"). Not saved yet: both (campaign and contact).
-     *
-     * @return list<string>
-     */
-    public function emailSubeventTypes(?array $keys = null): array
-    {
-        $keys ??= $this->keys();
-        $saved = $keys['email_subevent_types'] ?? null;
-        if (!is_array($saved)) {
-            return ['campaign', 'contact'];
-        }
-
-        return array_values(array_intersect(['campaign', 'contact'], array_map('strval', $saved)));
-    }
-
-    /**
      * @return array<string, mixed>
      */
     public function keys(): array

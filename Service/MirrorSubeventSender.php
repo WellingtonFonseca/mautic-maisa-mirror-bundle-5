@@ -27,7 +27,7 @@ class MirrorSubeventSender
      * Subevents of an email (message-id "email:<tracking hash>"), on since v0.23.0. Producers: MirrorEmailMessageHandler (sent + delivered, after the parent event),
      * EmailEngagementSubscriber (opened, clicked) and EmailStatSubscriber (bounced). Stats with source 'n8n-dispatch' are skipped by every producer: n8n registers those itself.
      * Mautic has no delivery signal: "delivered" is sent together with "sent" (decision 2026-12-18). The n8n route reads "email:" in the message-id as channel email.
-     * Which parent types get subevents is the setting email_subevent_types (ContactSearchClient::emailSubeventTypes()).
+     * Every email parent type (campaign and contact) gets them; there is no setting to turn one off (decision 2026-12-18).
      */
     public const EMAIL_STATUS_MAP = ['sent' => 'sent', 'delivered' => 'delivered', 'opened' => 'opened', 'clicked' => 'clicked', 'bounced' => 'bounced', 'unsubscribed' => 'unsubscribed'];
 
@@ -75,11 +75,6 @@ class MirrorSubeventSender
             $maxSent = max($maxSent, $rankMap[$done->getMessageStatus()] ?? 0);
         }
         if ($rankMap[$mirrorStatus] <= $maxSent) {
-            return;
-        }
-
-        // Email: only the parent types of the setting get subevents (checked here so messages queued before a change respect it)
-        if (str_starts_with($wamid, 'email:') && !in_array(EmailMessageRenderer::TYPE_CAMPAIGN === $event->getEmailType() ? 'campaign' : 'contact', $this->client->emailSubeventTypes(), true)) {
             return;
         }
 
