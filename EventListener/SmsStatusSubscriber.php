@@ -43,7 +43,9 @@ class SmsStatusSubscriber implements EventSubscriberInterface
     {
         try {
             if (self::SKIP_SOURCE === $event->getSend()?->getSource()) {
-                EventLog::note($this->log, EventLogEntry::SOURCE_QUEUE, 'sms skipped', $event->getContactId() ? (int) $event->getContactId() : null, $event->getSendId() ? 'sms:'.$event->getSendId() : null, 'the SMS was sent by the n8n workflow (n8n registers it)');
+                if ($this->client->isPublished()) {
+                    EventLog::note($this->log, EventLogEntry::SOURCE_QUEUE, 'sms skipped', $event->getContactId() ? (int) $event->getContactId() : null, $event->getSendId() ? 'sms:'.$event->getSendId() : null, 'the SMS was sent by the n8n workflow (n8n registers it)');
+                }
 
                 return;
             }

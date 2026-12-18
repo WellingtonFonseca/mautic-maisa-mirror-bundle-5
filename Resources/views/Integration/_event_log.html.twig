@@ -6,7 +6,8 @@
 #}
 
 <div class="maisamirror-event-log-block" data-tab-label="{{ 'mautic.maisamirror.settings.event_log.tab'|trans }}" data-onload-callback="maisaMirrorLogTab"
-     data-download-url="{{ path('mautic_maisamirror_eventlog_download') }}">
+     data-download-url="{{ path('mautic_maisamirror_eventlog_download') }}"
+     data-msg-session="{{ 'mautic.maisamirror.settings.event_log.session_expired'|trans }}" data-msg-nofile="{{ 'mautic.maisamirror.settings.event_log.no_file'|trans }}">
     <h4 class="maisamirror-event-log-title mt-lg mb-sm">{{ 'mautic.maisamirror.settings.event_log.title'|trans }}</h4>
     <p class="text-muted">{{ 'mautic.maisamirror.settings.event_log.help'|trans }}</p>
     <div class="maisamirror-event-log-filter">

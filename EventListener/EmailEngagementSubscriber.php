@@ -47,8 +47,11 @@ class EmailEngagementSubscriber implements EventSubscriberInterface
     {
         try {
             $stat = $event->getStat();
+            if (!$event->isFirstTime() || !$this->client->isPublished()) {
+                return;
+            }
             $this->skipIfN8n($stat, 'opened');
-            if (!$event->isFirstTime() || !$this->eligible($stat) || !$this->client->isPublished() || EmailStatSubscriber::parentMissing($this->em, $stat)) {
+            if (!$this->eligible($stat) || EmailStatSubscriber::parentMissing($this->em, $stat)) {
                 return;
             }
             $this->bus->dispatch(new MirrorSubeventMessage('email:'.$stat->getTrackingHash(), 'opened', MirrorEventSender::isoUtc(new \DateTimeImmutable('now', new \DateTimeZone('UTC')))));

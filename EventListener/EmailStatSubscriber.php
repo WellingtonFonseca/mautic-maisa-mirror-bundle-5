@@ -62,10 +62,16 @@ class EmailStatSubscriber implements EventSubscriberInterface
 
     public function onPreSave(EmailStatEvent $event): void
     {
+        try {
+            $published = $this->client->isPublished();
+        } catch (\Throwable) {
+            $published = false;
+        }
+
         foreach ($event->getStats() as $stat) {
             if (!$stat->getId() && null !== $stat->getLead() && self::SKIP_SOURCE !== $stat->getSource()) {
                 $this->new[spl_object_id($stat)] = true;
-            } elseif (!$stat->getId() && null !== $stat->getLead() && '' !== (string) $stat->getTrackingHash()) {
+            } elseif ($published && !$stat->getId() && null !== $stat->getLead() && '' !== (string) $stat->getTrackingHash()) {
                 EventLog::note($this->log, EventLogEntry::SOURCE_QUEUE, 'email event skipped', (int) $stat->getLead()->getId(), 'email:'.$stat->getTrackingHash(), 'the email was sent by n8n-dispatch (n8n registers it)');
             }
         }

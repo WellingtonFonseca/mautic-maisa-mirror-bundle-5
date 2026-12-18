@@ -28,7 +28,11 @@ class EventLogEntryRepository extends EntityRepository
 
     private const COLUMNS = 'id, created_at, source, step, level, contact_id, message_id, message, response';
 
-    private static int $lastPrune = 0;
+    /** Rows dropped per DELETE: a big backlog never holds a long lock. */
+    private const PRUNE_BATCH = 1000;
+
+    /** Key of the persisted last-prune time (Mautic cache dir, shared by every request and the drain command). */
+    private const PRUNE_FILE = 'maisa_mirror_event_log_prune';
 
     private ?bool $exists = null;
 
@@ -47,18 +51,34 @@ class EventLogEntryRepository extends EntityRepository
         return $this->exists;
     }
 
+    /** True at most once per PRUNE_EVERY_SECONDS across processes: the last time is kept in a file (a per-process static is 0 on every web request). */
+    private function pruneDue(int $now): bool
+    {
+        $file = sys_get_temp_dir().'/'.self::PRUNE_FILE.'_'.md5($this->table().__DIR__);
+        $last = is_file($file) ? (int) @file_get_contents($file) : 0;
+
+        if ($now - $last < self::PRUNE_EVERY_SECONDS) {
+            return false;
+        }
+        @file_put_contents($file, (string) $now, LOCK_EX);
+
+        return true;
+    }
+
     public function record(\DateTimeImmutable $now, string $source, string $step, string $level, ?int $contactId, ?string $messageId, ?string $message, ?string $response = null): void
     {
+        if (!$this->tableExists()) {
+            return;
+        }
+
         $connection = $this->getEntityManager()->getConnection();
         $table      = $this->table();
         $utcNow     = $now->setTimezone(new \DateTimeZone('UTC'));
 
-        if ($utcNow->getTimestamp() - self::$lastPrune >= self::PRUNE_EVERY_SECONDS) {
-            self::$lastPrune = $utcNow->getTimestamp();
-            $connection->executeStatement(
-                "DELETE FROM `{$table}` WHERE created_at < :oldest",
-                ['oldest' => $utcNow->modify('-'.self::KEEP_DAYS.' days')->format('Y-m-d H:i:s')]
-            );
+        if ($this->pruneDue($utcNow->getTimestamp())) {
+            $oldest = $utcNow->modify('-'.self::KEEP_DAYS.' days')->format('Y-m-d H:i:s');
+            // LIMITed batches (the rest goes in the next run): never one unbounded DELETE
+            $connection->executeStatement("DELETE FROM `{$table}` WHERE created_at < :oldest LIMIT ".self::PRUNE_BATCH, ['oldest' => $oldest]);
         }
 
         $connection->insert($table, [
@@ -104,14 +124,15 @@ class EventLogEntryRepository extends EntityRepository
      *
      * @return list<array<string, mixed>>
      */
-    public function filtered(array $filter, int $limit = self::MAX_ROWS): array
+    public function filtered(array $filter, int $limit = self::MAX_ROWS, ?int $responseMax = null): array
     {
         if (!$this->tableExists()) {
             return [];
         }
         [$where, $params] = $this->conditions($filter);
 
-        $sql = 'SELECT '.self::COLUMNS.' FROM `'.$this->table().'`'
+        $columns = null === $responseMax ? self::COLUMNS : str_replace(' response', ' LEFT(response, '.max(1, $responseMax).') AS response', self::COLUMNS);
+        $sql     = 'SELECT '.$columns.' FROM `'.$this->table().'`'
             .($where ? ' WHERE '.implode(' AND ', $where) : '')
             .' ORDER BY created_at DESC, id DESC LIMIT '.max(1, min($limit, self::MAX_ROWS + 1));
 

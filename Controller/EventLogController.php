@@ -60,7 +60,7 @@ class EventLogController extends CommonController
 
         if ('xlsx' === $request->query->get('format')) {
             $cap       = EventLogEntryRepository::XLSX_MAX_ROWS;
-            $found     = $entries->filtered($filter, $cap + 1);
+            $found     = $entries->filtered($filter, $cap + 1, 32000);
             $truncated = count($found) > $cap;
             $rows      = array_map(fn (array $row): array => $this->present($row, $zone), $truncated ? array_slice($found, 1) : $found);
 

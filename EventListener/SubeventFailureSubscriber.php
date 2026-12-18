@@ -20,7 +20,7 @@ use Symfony\Component\Messenger\Stamp\RedeliveryStamp;
  */
 class SubeventFailureSubscriber implements EventSubscriberInterface
 {
-    public function __construct(private MirrorSubeventSender $sender, private ?EventLog $log = null)
+    public function __construct(private MirrorSubeventSender $sender, private ?EventLog $log = null, private ?\Doctrine\ORM\EntityManagerInterface $em = null)
     {
     }
 
@@ -44,6 +44,18 @@ class SubeventFailureSubscriber implements EventSubscriberInterface
         }
     }
 
+    /** Email rows of the log use 'email:<trackingHash>': the stat id only goes in the message text when the hash cannot be read. */
+    private function emailMessageId(MirrorEmailMessage $message): string
+    {
+        try {
+            $hash = $this->em?->getConnection()->fetchOne('SELECT tracking_hash FROM `'.$this->em->getClassMetadata(\Mautic\EmailBundle\Entity\Stat::class)->getTableName().'` WHERE id = ?', [$message->statId]);
+        } catch (\Throwable) {
+            $hash = null;
+        }
+
+        return is_string($hash) && '' !== $hash ? 'email:'.$hash : 'email:stat-'.$message->statId;
+    }
+
     /**
      * The retry trail of the "Log" tab, for the four Mirror messages. A subevent that gave up is logged by MirrorSubeventSender::recordFailure().
      */
@@ -52,7 +64,7 @@ class SubeventFailureSubscriber implements EventSubscriberInterface
         [$contact, $messageId] = match (true) {
             $message instanceof MirrorSubeventMessage => [null, $message->wamid],
             $message instanceof MirrorHsmMessage      => [$message->leadId, $message->wamid],
-            $message instanceof MirrorEmailMessage    => [null, 'stat:'.$message->statId],
+            $message instanceof MirrorEmailMessage    => [null, $this->emailMessageId($message)],
             $message instanceof MirrorSmsMessage      => [$message->leadId, 'sms:'.$message->sendId],
             default                                   => [false, null],
         };
