@@ -34,6 +34,9 @@ class MirrorSubeventSender
     /** Order of the email stages (a repeated open or click ranks at or below the one sent: only the first is sent); bounced and unsubscribed are terminal. */
     public const EMAIL_STATUS_RANK = ['sent' => 1, 'delivered' => 2, 'opened' => 3, 'clicked' => 4, 'bounced' => 5, 'unsubscribed' => 5];
 
+    /** Terminal email statuses: nothing else is sent after one of them was sent. */
+    public const EMAIL_TERMINAL = ['bounced', 'unsubscribed'];
+
     /** SMS (Infobip) status => Mirror lastStatus, upper case (the sms event type). Subevents of a message-id "sms:<send id>". */
     public const SMS_STATUS_MAP = ['DELIVERED' => 'DELIVERED', 'UNDELIVERED' => 'UNDELIVERED', 'FAILED' => 'FAILED'];
 
@@ -53,6 +56,7 @@ class MirrorSubeventSender
     public function send(string $wamid, string $dialogStatus, ?string $datetime = null): void
     {
         $isSms        = str_starts_with($wamid, 'sms:');
+        $isEmail      = str_starts_with($wamid, 'email:');
         [$map, $rankMap] = self::stages($wamid);
         $mirrorStatus = $map[$dialogStatus] ?? null;
         if (null === $mirrorStatus || '' === $wamid || !$this->client->isPublished()) {
@@ -69,13 +73,24 @@ class MirrorSubeventSender
             throw new \RuntimeException('Mirror event of '.$wamid.' is not ready');
         }
 
-        // Out of order: a status ranked at or below one already sent for this message is not sent
-        $maxSent = 0;
-        foreach ($this->em->getRepository(MirrorSubevent::class)->findBy(['wamid' => mb_substr($wamid, 0, 255), 'status' => MirrorSubevent::STATUS_SENT]) as $done) {
-            $maxSent = max($maxSent, $rankMap[$done->getMessageStatus()] ?? 0);
-        }
-        if ($rankMap[$mirrorStatus] <= $maxSent) {
-            return;
+        $done = $this->em->getRepository(MirrorSubevent::class)->findBy(['wamid' => mb_substr($wamid, 0, 255), 'status' => MirrorSubevent::STATUS_SENT]);
+        if ($isEmail) {
+            // Email: the stages come from async messages in any order (opened can precede sent/delivered; click-first fires the open after the click), so each status is
+            // sent once; only a terminal bounced/unsubscribed already sent blocks the rest.
+            foreach ($done as $row) {
+                if ($row->getMessageStatus() === $mirrorStatus || in_array($row->getMessageStatus(), self::EMAIL_TERMINAL, true)) {
+                    return;
+                }
+            }
+        } else {
+            // Out of order: a status ranked at or below one already sent for this message is not sent
+            $maxSent = 0;
+            foreach ($done as $row) {
+                $maxSent = max($maxSent, $rankMap[$row->getMessageStatus()] ?? 0);
+            }
+            if ($rankMap[$mirrorStatus] <= $maxSent) {
+                return;
+            }
         }
 
         $row = ['wamid' => mb_substr($wamid, 0, 255), 'message_status' => $mirrorStatus, 'status' => MirrorSubevent::STATUS_FAILED, 'reason' => null, 'request_body' => null, 'response' => null, 'event_datetime' => $datetime];

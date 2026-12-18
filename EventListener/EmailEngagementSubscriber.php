@@ -44,7 +44,7 @@ class EmailEngagementSubscriber implements EventSubscriberInterface
     {
         try {
             $stat = $event->getStat();
-            if (!$event->isFirstTime() || !$this->eligible($stat) || !$this->client->isPublished()) {
+            if (!$event->isFirstTime() || !$this->eligible($stat) || !$this->client->isPublished() || EmailStatSubscriber::parentMissing($this->em, $stat)) {
                 return;
             }
             $this->bus->dispatch(new MirrorSubeventMessage('email:'.$stat->getTrackingHash(), 'opened', MirrorEventSender::isoUtc(new \DateTimeImmutable('now', new \DateTimeZone('UTC')))));
@@ -64,7 +64,7 @@ class EmailEngagementSubscriber implements EventSubscriberInterface
                 return;
             }
             $stat = $this->em->getRepository(Stat::class)->findOneBy(['trackingHash' => $hash]);
-            if (!$stat instanceof Stat || !$this->eligible($stat)) {
+            if (!$stat instanceof Stat || !$this->eligible($stat) || EmailStatSubscriber::parentMissing($this->em, $stat)) {
                 return;
             }
             $this->bus->dispatch(new MirrorSubeventMessage('email:'.$hash, 'clicked', MirrorEventSender::isoUtc($event->getHit()->getDateHit() ?? new \DateTimeImmutable('now', new \DateTimeZone('UTC')))));

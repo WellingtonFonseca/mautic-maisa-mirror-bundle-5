@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace MauticPlugin\MauticMaisaMirrorBundle\EventListener;
 
+use Doctrine\ORM\EntityManagerInterface;
 use Mautic\EmailBundle\EmailEvents;
 use Mautic\EmailBundle\Event\EmailStatEvent;
 use Mautic\EmailBundle\Entity\Stat;
+use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorEvent;
 use MauticPlugin\MauticMaisaMirrorBundle\Message\MirrorEmailMessage;
 use MauticPlugin\MauticMaisaMirrorBundle\Message\MirrorSubeventMessage;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\MirrorEventSender;
@@ -27,6 +29,9 @@ class EmailStatSubscriber implements EventSubscriberInterface
 {
     public const DELAY_MS = 120000;
 
+    /** Seconds after the send within which the parent event may still be queued (delay + retries); older stats with no parent never get one. */
+    public const PARENT_WINDOW_S = 600;
+
     /** Stat source n8n-dispatch gives to an email its n8n workflow sends (n8n registers that event itself): the Mirror skips it. A plain string, no n8n-dispatch class. */
     public const SKIP_SOURCE = 'n8n-dispatch';
 
@@ -39,6 +44,7 @@ class EmailStatSubscriber implements EventSubscriberInterface
     public function __construct(
         private ContactSearchClient $client,
         private MessageBusInterface $bus,
+        private EntityManagerInterface $em,
         private LoggerInterface $logger,
     ) {
     }
@@ -102,12 +108,33 @@ class EmailStatSubscriber implements EventSubscriberInterface
         return MirrorEventSender::isoUtc($date);
     }
 
+    /**
+     * True when the stat has no Mirror parent event and none will come (sent before the plugin sent emails, or while it was unpublished): its
+     * subevents would only retry and store a failed row. Within the window after the send the parent may still be queued, so false.
+     */
+    public static function parentMissing(EntityManagerInterface $em, Stat $stat): bool
+    {
+        $sent = $stat->getDateSent();
+        if (null === $sent || $sent->getTimestamp() > time() - self::PARENT_WINDOW_S) {
+            return false;
+        }
+
+        return null === $em->getRepository(MirrorEvent::class)->findOneBy(['wamid' => 'email:'.$stat->getTrackingHash()]);
+    }
+
     private function queueBounce(Stat $stat, bool $published): void
     {
         $id = (int) $stat->getId();
         if (!$published || !$id || !$stat->isFailed() || isset($this->bounced[$id]) || null === $stat->getLead()
             || self::SKIP_SOURCE === $stat->getSource() || '' === (string) $stat->getTrackingHash()) {
             return;
+        }
+        try {
+            if (self::parentMissing($this->em, $stat)) {
+                return;
+            }
+        } catch (\Throwable $e) {
+            $this->logger->error('MauticMaisaMirror: could not check the email parent', ['stat' => $id, 'error' => $e->getMessage()]);
         }
         $this->bounced[$id] = true;
         try {
