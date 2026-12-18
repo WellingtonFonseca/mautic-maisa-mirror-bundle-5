@@ -9,6 +9,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorEvent;
+use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorSubevent;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\ContactSearchClient;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\MirrorEventSender;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\MirrorSubeventSender;
@@ -25,7 +26,8 @@ class MirrorSubeventSenderTest extends TestCase
     /** @var array<int, array<string, mixed>> */
     private array $posts = [];
 
-    private function sender(MirrorEvent $event): MirrorSubeventSender
+    /** @param array<int, string> $alreadySent message_status of subevents already sent for the message */
+    private function sender(MirrorEvent $event, array $alreadySent = []): MirrorSubeventSender
     {
         $this->inserts = $this->posts = [];
         $conn          = $this->createMock(Connection::class);
@@ -39,7 +41,12 @@ class MirrorSubeventSenderTest extends TestCase
         $eventRepo = $this->createMock(EntityRepository::class);
         $eventRepo->method('findOneBy')->willReturn($event);
         $subRepo = $this->createMock(EntityRepository::class);
-        $subRepo->method('findBy')->willReturn([]);
+        $subRepo->method('findBy')->willReturn(array_map(function (string $st): MirrorSubevent {
+            $r = new MirrorSubevent();
+            (new \ReflectionProperty(MirrorSubevent::class, 'messageStatus'))->setValue($r, $st);
+
+            return $r;
+        }, $alreadySent));
         $em = $this->createMock(EntityManagerInterface::class);
         $em->method('getConnection')->willReturn($conn);
         $em->method('getClassMetadata')->willReturn($meta);
@@ -191,5 +198,49 @@ class MirrorSubeventSenderTest extends TestCase
         foreach (['createdAt', 'sendAt', 'id', 'integrationResponse', 'uniqueArgs'] as $k) {
             $this->assertArrayNotHasKey($k, $this->posts[0][1]);
         }
+    }
+
+    /** @return array<string, array{0: array<int, string>, 1: string, 2: bool}> */
+    public static function emailCases(): array
+    {
+        return [
+            'first opened is sent'                     => [[], 'opened', true],
+            'opened before sent/delivered still sent'  => [['opened'], 'sent', true],
+            'repeated opened is dropped'               => [['sent', 'delivered', 'opened'], 'opened', false],
+            'repeated clicked is dropped'              => [['clicked'], 'clicked', false],
+            'clicked after opened is sent'             => [['opened'], 'clicked', true],
+            'bounced after delivered is sent'          => [['sent', 'delivered'], 'bounced', true],
+            'nothing is sent after a bounce'           => [['bounced'], 'opened', false],
+            'unsubscribed is terminal'                 => [['unsubscribed'], 'clicked', false],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('emailCases')]
+    public function testEmailSubeventIsSentOncePerStatusAndNothingAfterTerminal(array $already, string $status, bool $sent): void
+    {
+        $s = $this->sender($this->event(MirrorEventSender::CHANNEL_EMAIL), $already);
+
+        $s->send('email:HASH', $status, '2026-12-18T10:00:00.000Z');
+
+        $this->assertCount($sent ? 1 : 0, $this->posts);
+    }
+
+    public function testEmailBouncedSendsBouncedStatusOnContactEmailParent(): void
+    {
+        $s = $this->sender($this->event(MirrorEventSender::CHANNEL_EMAIL));
+
+        $s->send('email:HASH', 'bounced', '2026-12-18T10:00:00.000Z');
+
+        $this->assertSame('contact-email', $this->posts[0][1]['event']);
+        $this->assertSame('bounced', $this->inserts[0]['message_status']);
+    }
+
+    public function testEmailUnknownStatusSendsNothing(): void
+    {
+        $s = $this->sender($this->event(MirrorEventSender::CHANNEL_EMAIL));
+
+        $s->send('email:HASH', 'read', null);
+
+        $this->assertSame([], $this->posts);
     }
 }

@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace MauticPlugin\MauticMaisaMirrorBundle\Tests\Unit\EventListener;
 
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\Persistence\ObjectRepository;
 use Mautic\EmailBundle\Entity\Stat;
 use Mautic\EmailBundle\Event\EmailStatEvent;
 use Mautic\LeadBundle\Entity\Lead;
 use MauticPlugin\MauticMaisaMirrorBundle\EventListener\EmailStatSubscriber;
+use MauticPlugin\MauticMaisaMirrorBundle\Entity\MirrorEvent;
 use MauticPlugin\MauticMaisaMirrorBundle\Message\MirrorEmailMessage;
+use MauticPlugin\MauticMaisaMirrorBundle\Message\MirrorSubeventMessage;
 use MauticPlugin\MauticMaisaMirrorBundle\Service\ContactSearchClient;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -24,7 +28,7 @@ class EmailStatSubscriberTest extends TestCase
     /** @var array<int, array{0: object, 1: array<object>}> */
     private array $dispatched = [];
 
-    private function subscriber(bool $published = true, bool $busFails = false, bool $clientFails = false): EmailStatSubscriber
+    private function subscriber(bool $published = true, bool $busFails = false, bool $clientFails = false, ?MirrorEvent $parent = new MirrorEvent()): EmailStatSubscriber
     {
         $client = $this->createMock(ContactSearchClient::class);
         if ($clientFails) {
@@ -42,7 +46,12 @@ class EmailStatSubscriberTest extends TestCase
             return new Envelope($m);
         });
 
-        return new EmailStatSubscriber($client, $bus, new NullLogger());
+        $repo = $this->createMock(ObjectRepository::class);
+        $repo->method('findOneBy')->willReturn($parent);
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->method('getRepository')->willReturn($repo);
+
+        return new EmailStatSubscriber($client, $bus, $em, new NullLogger());
     }
 
     private function stat(?int $id, bool $lead = true): Stat
@@ -144,5 +153,82 @@ class EmailStatSubscriberTest extends TestCase
         $this->save($sub, $stat, 78);
 
         $this->assertCount(1, $this->dispatched);
+    }
+
+    private function resave(EmailStatSubscriber $sub, Stat $stat): void
+    {
+        $event = new EmailStatEvent([$stat]);
+        $sub->onPreSave($event);
+        $sub->onPostSave($event);
+    }
+
+    private function failedStat(int $id = 55): Stat
+    {
+        $stat = $this->stat($id);
+        $stat->setTrackingHash('HASH');
+        $stat->setIsFailed(true);
+        $stat->setDateSent(new \DateTime('now', new \DateTimeZone('UTC')));
+        $stat->setOpenDetails(['bounces' => [['datetime' => '2026-12-18 10:05:00', 'reason' => 'x']]]);
+
+        return $stat;
+    }
+
+    public function testWebhookBounceOfOldStatQueuesOneBouncedSubeventWithBounceTime(): void
+    {
+        $sub = $this->subscriber();
+        $this->resave($sub, $this->failedStat());
+
+        $this->assertCount(1, $this->dispatched);
+        $msg = $this->dispatched[0][0];
+        $this->assertInstanceOf(MirrorSubeventMessage::class, $msg);
+        $this->assertSame('email:HASH', $msg->wamid);
+        $this->assertSame('bounced', $msg->messageStatus);
+        $this->assertStringStartsWith('2026-12-18T10:05:00', (string) $msg->datetime);
+    }
+
+    public function testSameBounceSavedTwiceQueuesOnlyOnce(): void
+    {
+        $sub  = $this->subscriber();
+        $stat = $this->failedStat();
+        $this->resave($sub, $stat);
+        $this->resave($sub, $stat);
+
+        $this->assertCount(1, $this->dispatched);
+    }
+
+    public function testBounceIsIgnoredWhenUnpublishedOrN8nOrNotFailed(): void
+    {
+        $this->resave($this->subscriber(published: false), $this->failedStat());
+        $n8n = $this->failedStat(56);
+        $n8n->setSource('n8n-dispatch');
+        $this->resave($this->subscriber(), $n8n);
+        $ok = $this->failedStat(57);
+        $ok->setIsFailed(false);
+        $this->resave($this->subscriber(), $ok);
+
+        $this->assertSame([], $this->dispatched);
+    }
+
+    public function testBounceOfStatSentLongAgoWithNoParentEventIsDropped(): void
+    {
+        $stat = $this->failedStat();
+        $stat->setDateSent(new \DateTime('-2 hours', new \DateTimeZone('UTC')));
+        $this->resave($this->subscriber(parent: null), $stat);
+
+        $this->assertSame([], $this->dispatched);
+    }
+
+    public function testBounceInsideTheParentWindowIsQueuedEvenWithoutParentYet(): void
+    {
+        $this->resave($this->subscriber(parent: null), $this->failedStat());
+
+        $this->assertCount(1, $this->dispatched);
+    }
+
+    public function testBusFailureOnBounceNeverThrows(): void
+    {
+        $this->resave($this->subscriber(busFails: true), $this->failedStat());
+
+        $this->assertSame([], $this->dispatched);
     }
 }
